@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Asset Management System</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Digital asset library, project kanban, sales, integrations, and automation workflows for a fictional business. Single-file demo web app.">
+<meta name="description" content="Digital asset catalog, project kanban, sales, integrations, automation workflows, and analytics for a small business. Single-file demo web app.">
 <style>
   :root {
     --bg: #f7f8fa; --surface: #ffffff; --border: #e2e5ea; --text: #1a1d23; --text-dim: #6b7280;
@@ -40,10 +40,9 @@
   .edit-toolbar { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; font-size: .8rem; color: var(--text-dim); margin-bottom: 1rem; }
 
   .tag { display: inline-block; background: var(--bg); border: 1px solid var(--border); border-radius: 999px; padding: .1rem .55rem; font-size: .74rem; color: var(--text-dim); margin-left: .35rem; }
-  .tag.status-active, .tag.status-connected, .tag.status-completed { background: var(--ok-dim); color: var(--ok); border-color: transparent; }
-  .tag.status-paused, .tag.status-planning, .tag.status-review { background: var(--warn-dim); color: var(--warn); border-color: transparent; }
-  .tag.status-disconnected { background: var(--bad-dim); color: var(--bad); border-color: transparent; }
-  .tag.status-inprogress { background: var(--accent-dim); color: var(--accent); border-color: transparent; }
+  .tag.stat-ok { background: var(--ok-dim); color: var(--ok); border-color: transparent; }
+  .tag.stat-warn { background: var(--warn-dim); color: var(--warn); border-color: transparent; }
+  .tag.stat-bad { background: var(--bad-dim); color: var(--bad); border-color: transparent; }
   .count { color: var(--text-dim); font-weight: 400; font-size: .85rem; }
   .empty { color: var(--text-dim); font-style: italic; font-size: .88rem; padding: .3rem 0; }
   footer { margin-top: 2.5rem; text-align: center; font-size: .78rem; color: var(--text-dim); }
@@ -60,7 +59,7 @@
   li.entity { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: .65rem .9rem; margin-bottom: .5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .4rem; }
   li.entity .main { font-weight: 600; font-size: .92rem; }
   li.entity .meta { font-size: .78rem; color: var(--text-dim); }
-  li.entity .actions { display: flex; gap: .4rem; }
+  li.entity .actions { display: flex; gap: .4rem; flex-shrink: 0; }
 
   .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .8rem; margin-bottom: 1.5rem; }
   .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: .9rem 1rem; }
@@ -70,11 +69,22 @@
   .section { margin-top: 1.5rem; }
   .section h2 { font-size: 1.02rem; border-bottom: 2px solid var(--border); padding-bottom: .35rem; margin-bottom: .6rem; }
 
+  .kanban { display: grid; grid-template-columns: repeat(4, 1fr); gap: .9rem; }
+  .kanban-col { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: .6rem; min-height: 160px; }
+  .kanban-col h3 { font-size: .85rem; margin: 0 0 .5rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: .02em; }
+  .kanban-col.dragover { border-color: var(--accent); background: var(--accent-dim); }
+  .kanban-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: .55rem .7rem; margin-bottom: .5rem; cursor: grab; font-size: .85rem; }
+  .kanban-card:active { cursor: grabbing; }
+  .kanban-card .title { font-weight: 600; margin-bottom: .2rem; }
+  .kanban-card .prog-track { background: var(--bg); border-radius: 999px; height: 6px; overflow: hidden; margin-top: .35rem; }
+  .kanban-card .prog-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+
   .bar-row { display: flex; align-items: center; gap: .6rem; margin-bottom: .5rem; font-size: .82rem; }
   .bar-row .bar-label { width: 150px; flex-shrink: 0; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bar-track { flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: 999px; height: 14px; overflow: hidden; }
   .bar-fill { height: 100%; background: var(--accent); border-radius: 999px; }
   .bar-fill.over { background: var(--bad); }
+  .bar-fill.secondary { background: var(--text-dim); opacity: .5; }
   .bar-row .bar-val { width: 90px; text-align: right; flex-shrink: 0; color: var(--text-dim); }
 
   .avatar { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent-dim); color: var(--accent); font-weight: 700; font-size: .8rem; flex-shrink: 0; }
@@ -86,15 +96,19 @@
   .edit-row .edit-field { flex: 1; min-width: 140px; }
   .edit-actions { display: flex; gap: .6rem; margin-top: 1rem; }
 
-  .kanban { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .9rem; }
-  .kanban-col { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: .6rem; min-height: 120px; }
-  .kanban-col h3 { font-size: .85rem; margin: 0 0 .5rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: .02em; }
-  .kanban-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: .55rem .7rem; margin-bottom: .5rem; cursor: pointer; font-size: .85rem; }
-  .kanban-card .title { font-weight: 600; margin-bottom: .3rem; }
-  .kanban-card .progress-track { background: var(--border); border-radius: 999px; height: 6px; overflow: hidden; margin: .3rem 0; }
-  .kanban-card .progress-fill { height: 100%; background: var(--accent); }
+  table.data-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  table.data-table th, table.data-table td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid var(--border); }
+  table.data-table th { color: var(--text-dim); font-size: .74rem; text-transform: uppercase; letter-spacing: .02em; font-weight: 600; }
 
-  .pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .5rem; margin-top: .8rem; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: .5rem 0; border-bottom: 1px solid var(--border); font-size: .88rem; }
+  .toggle-row:last-child { border-bottom: none; }
+
+  @media (max-width: 720px) {
+    .kanban { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 480px) {
+    .kanban { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
@@ -172,8 +186,8 @@
 </script>
 <div class="wrap">
   <h1>🗂️ Asset Management System</h1>
-  <p class="sub">Digital asset library, project kanban, sales, platform integrations, and automation workflows for a fictional business.</p>
-  <div class="privacy-note">This is a portfolio demo. All data (assets, projects, sales, integrations, workflows) is fictional sample data, seeded on first load. Everything is editable — add/edit/delete assets, move projects through stages, log sales, connect/disconnect integrations, and manage automation workflows. Edits save to <em>your</em> browser only (<code>localStorage</code>); nothing is ever sent to a server. Use Reset in Settings (or the toolbar below) to restore the original demo data.</div>
+  <p class="sub">Digital asset catalog, project kanban, sales, integrations, automation workflows, and analytics — all in one dashboard.</p>
+  <div class="privacy-note">This is a portfolio demo. The asset catalog (56 items), projects, integrations, and automation workflows are fictional sample data, seeded on first load. Everything is editable — add/edit/delete assets, projects, sales, integrations, and workflows; drag project cards across the kanban board. Edits save to <em>your</em> browser only (<code>localStorage</code>); nothing is ever sent to a server. Use Reset in the toolbar to restore the original demo data.</div>
 
   <div class="edit-toolbar" id="edit-toolbar"></div>
 
@@ -197,144 +211,46 @@
 
 <script>
 const STORAGE_KEY = "asset-hub-web:data";
+const CATEGORIES = ["Automation", "Brand & Visual", "Business Intelligence", "Client Templates", "Legal & Compliance", "Project Management", "Sales & Marketing", "Technical Infrastructure", "Training & Documentation"];
 const PROJECT_STATUSES = ["Planning", "In Progress", "Review", "Completed"];
-const WORKFLOW_STATUSES = ["Active", "Paused"];
 const WORKFLOW_TRIGGERS = ["On upload", "On schedule", "On milestone", "Manual"];
-const INTEGRATION_CATALOG = [
-  { name: "Shopify", icon: "🛍️" }, { name: "Mailchimp", icon: "✉️" }, { name: "Google Analytics", icon: "📊" },
-  { name: "Stripe", icon: "💳" }, { name: "AWS S3", icon: "☁️" }, { name: "Slack", icon: "💬" },
-  { name: "Notion", icon: "📝" }, { name: "HubSpot", icon: "🧲" }, { name: "Zapier", icon: "⚡" },
-  { name: "Dropbox", icon: "📦" }, { name: "QuickBooks", icon: "🧮" }, { name: "Salesforce", icon: "☁️" },
-  { name: "GitHub", icon: "🐙" },
-];
+const WORKFLOW_STATUSES = ["Active", "Paused"];
+const PERFORMANCE_SCORE = 94;
 
-const SEED = {
-  kpi: { totalAssetsBaseline: 1247, activeProjectsBaseline: 23, monthlyRevenueBaseline: 89432, performanceScore: 94 },
-  revenue: [
-    { month: "Jan", revenue: 65000, target: 60000 },
-    { month: "Feb", revenue: 72000, target: 65000 },
-    { month: "Mar", revenue: 78000, target: 70000 },
-    { month: "Apr", revenue: 85000, target: 75000 },
-    { month: "May", revenue: 89432, target: 80000 },
-  ],
-  assetTypeValues: [
-    { type: "Courses", count: 342, value: 1250000 },
-    { type: "Templates", count: 556, value: 875000 },
-    { type: "Media", count: 289, value: 650000 },
-    { type: "Software", count: 60, value: 2100000 },
-  ],
-  assets: [
-    { id: "GEN-001", name: "Website Mockup", category: "Brand & Visual", assetType: "Design Mockup", version: "1.0.0", file: "website-mockup.fig", description: "Homepage visual mockup", dependencies: "", usage: "Marketing site redesign", owner: "Design Team", size: "2.3 MB", date: "2 days ago", icon: "🖼️" },
-    { id: "GEN-002", name: "User Guide Template", category: "Client Templates", assetType: "Document Template", version: "1.0.0", file: "user-guide-template.docx", description: "Reusable end-user guide template", dependencies: "", usage: "Client documentation", owner: "Docs Team", size: "1.8 MB", date: "1 week ago", icon: "📄" },
-    { id: "GEN-003", name: "Video Tutorial", category: "Training & Documentation", assetType: "Video", version: "1.0.0", file: "video-tutorial.mp4", description: "Product walkthrough video", dependencies: "", usage: "Onboarding", owner: "Training Team", size: "45.2 MB", date: "3 days ago", icon: "🎬" },
-    { id: "GEN-004", name: "Design System", category: "Brand & Visual", assetType: "Design System", version: "1.0.0", file: "design-system.fig", description: "Component and token library", dependencies: "", usage: "UI/UX design consistency", owner: "Design Team", size: "5.1 MB", date: "1 day ago", icon: "🎨" },
-    { id: "GEN-005", name: "Analytics Dashboard", category: "Business Intelligence", assetType: "Dashboard", version: "1.0.0", file: "analytics-dashboard.pbix", description: "Operational analytics dashboard", dependencies: "Power BI", usage: "Internal reporting", owner: "Analytics Team", size: "12.4 MB", date: "5 days ago", icon: "📈" },
-    { id: "GEN-006", name: "Course Material", category: "Training & Documentation", assetType: "Course", version: "1.0.0", file: "course-material.zip", description: "Training course content pack", dependencies: "", usage: "Team onboarding", owner: "Training Team", size: "28.9 MB", date: "1 week ago", icon: "🎓" },
-    { id: "TECH-001", name: "Azure Complete Infrastructure Deployment", category: "Technical Infrastructure", assetType: "Infrastructure Template", version: "3.2.1", file: "azure-infrastructure-complete.sh", description: "Complete Azure environment setup including VNet, NSGs, Key Vault, and Container Instances", dependencies: "Azure CLI, valid Azure subscription", usage: "Production infrastructure deployment", owner: "Technical Lead", size: "12.5 KB", date: "2025-09-14", icon: "🖥️" },
-    { id: "TECH-002", name: "EAAAL Production Docker Stack", category: "Technical Infrastructure", assetType: "Container Configuration", version: "3.1.0", file: "docker-compose.yml", description: "Complete production container stack with N8N, PostgreSQL, Redis, Nginx, and monitoring", dependencies: "Docker Engine 20.10+, Docker Compose 2.0+", usage: "Application deployment and development", owner: "DevOps Team", size: "8.3 KB", date: "2025-09-14", icon: "🖥️" },
-    { id: "TECH-003", name: "Enterprise Nginx Configuration", category: "Technical Infrastructure", assetType: "Web Server Configuration", version: "2.1.0", file: "nginx.conf", description: "Production-ready Nginx configuration with SSL, security headers, and performance optimization", dependencies: "Nginx 1.20+, SSL certificates", usage: "Reverse proxy and load balancing", owner: "Technical Lead", size: "4.7 KB", date: "2025-09-14", icon: "🖥️" },
-    { id: "TECH-004", name: "Environment Variables Template", category: "Technical Infrastructure", assetType: "Configuration Template", version: "1.3.0", file: ".env.template", description: "Complete environment configuration with security best practices", dependencies: "Docker Compose, Azure Key Vault", usage: "Environment setup and deployment", owner: "DevOps Team", size: "2.1 KB", date: "2025-09-14", icon: "🖥️" },
-    { id: "TECH-005", name: "System Health Check Script", category: "Technical Infrastructure", assetType: "Monitoring Script", version: "2.0.1", file: "health-check.sh", description: "Comprehensive system health monitoring with Azure integration", dependencies: "Azure CLI, curl, bash 4.0+", usage: "Automated monitoring and alerting", owner: "Operations Team", size: "3.2 KB", date: "2025-09-14", icon: "🖥️" },
-    { id: "TECH-006", name: "Prometheus Monitoring Config", category: "Technical Infrastructure", assetType: "Monitoring Configuration", version: "1.2.0", file: "prometheus.yml", description: "Application performance monitoring with custom metrics", dependencies: "Prometheus 2.40+", usage: "Performance monitoring and alerting", owner: "Technical Lead", size: "1.8 KB", date: "2025-09-14", icon: "🖥️" },
-    { id: "TECH-007", name: "SSL Certificate Generation Scripts", category: "Technical Infrastructure", assetType: "Security Script", version: "1.1.0", file: "ssl-setup.sh", description: "Automated SSL certificate generation and renewal with Let's Encrypt", dependencies: "Certbot, DNS access", usage: "Certificate management and renewal", owner: "Security Team", size: "2.5 KB", date: "2025-09-14", icon: "🖥️" },
-    { id: "TECH-008", name: "Automated Backup Scripts", category: "Technical Infrastructure", assetType: "Backup Script", version: "2.2.0", file: "backup-automation.sh", description: "Automated backup for databases, configurations, and critical data", dependencies: "Azure CLI, PostgreSQL client", usage: "Data protection and disaster recovery", owner: "Operations Team", size: "4.1 KB", date: "2025-09-14", icon: "🖥️" },
-    { id: "AUTO-001", name: "Lead Capture and Initial Response", category: "Automation", assetType: "Make.com Workflow", version: "2.3.0", file: "lead-capture-workflow.json", description: "Automated lead capture from multiple sources with 90-second response guarantee", dependencies: "Make.com Pro account, Airtable base, email service", usage: "Client lead management", owner: "Automation Team", size: "450 operations/month average", date: "2025-09-14", icon: "⚡" },
-    { id: "AUTO-002", name: "Client Onboarding Sequence", category: "Automation", assetType: "Make.com Workflow", version: "1.4.0", file: "client-onboarding.json", description: "Complete client onboarding from contract signature to project kickoff", dependencies: "DocuSign, Stripe, project management system", usage: "New client processing", owner: "Operations Team", size: "25 operations/month average", date: "2025-09-14", icon: "⚡" },
-    { id: "AUTO-003", name: "Automated Follow-up Sequences", category: "Automation", assetType: "Make.com Workflow", version: "2.1.0", file: "follow-up-nurture.json", description: "Intelligent follow-up sequences based on lead behavior and engagement", dependencies: "Email marketing platform, CRM integration", usage: "Lead nurturing and conversion", owner: "Marketing Team", size: "1200 operations/month average", date: "2025-09-14", icon: "⚡" },
-    { id: "AUTO-004", name: "AI Lead Scoring Engine", category: "Automation", assetType: "N8N Workflow", version: "3.0.0", file: "ai-lead-scoring.json", description: "Machine learning-based lead scoring with Google AI Studio integration", dependencies: "Google AI Studio API, training data, PostgreSQL", usage: "Lead qualification and prioritization", owner: "AI/ML Team", size: "—", date: "2025-09-14", icon: "⚡" },
-    { id: "AUTO-005", name: "Third-Party API Orchestration", category: "Automation", assetType: "N8N Workflow", version: "2.2.1", file: "api-orchestration.json", description: "Complex API integrations with error handling and retry logic", dependencies: "Multiple third-party APIs, webhook endpoints", usage: "System integration and data synchronization", owner: "Technical Team", size: "—", date: "2025-09-14", icon: "⚡" },
-    { id: "AUTO-006", name: "Data Processing Pipeline", category: "Automation", assetType: "N8N Workflow", version: "1.3.0", file: "data-processing-pipeline.json", description: "ETL processes for business intelligence and reporting", dependencies: "PostgreSQL, Power BI, data validation rules", usage: "Business intelligence and analytics", owner: "Analytics Team", size: "10K records/day average", date: "2025-09-14", icon: "⚡" },
-    { id: "BI-001", name: "Executive Performance Dashboard", category: "Business Intelligence", assetType: "Power BI Report", version: "2.1.0", file: "executive-dashboard.pbix", description: "High-level KPIs and performance metrics for leadership team", dependencies: "Power BI Premium, live data connections, Airtable", usage: "Executive reporting and decision making", owner: "Analytics Team", size: "Real-time with 15-minute intervals", date: "2025-09-14", icon: "📊" },
-    { id: "BI-002", name: "Client Success and Retention Analytics", category: "Business Intelligence", assetType: "Power BI Report", version: "1.5.0", file: "client-success-analytics.pbix", description: "Comprehensive client health scoring and success metrics", dependencies: "CRM data, project management data, survey responses", usage: "Client relationship management", owner: "Client Success Team", size: "—", date: "2025-09-14", icon: "📊" },
-    { id: "BI-003", name: "Financial Performance Dashboard", category: "Business Intelligence", assetType: "Power BI Report", version: "2.0.0", file: "financial-dashboard.pbix", description: "Revenue, costs, profitability, and cash flow analysis", dependencies: "Accounting system integration, Stripe data", usage: "Financial planning and analysis", owner: "Finance Team", size: "—", date: "2025-09-14", icon: "📊" },
-    { id: "BI-004", name: "EAAAL Master Data Model", category: "Business Intelligence", assetType: "Data Schema", version: "3.1.0", file: "master-data-model.sql", description: "Complete relational data model for all business entities", dependencies: "PostgreSQL 15+, referential integrity constraints", usage: "Database structure and relationships", owner: "Data Architecture Team", size: "—", date: "2025-09-14", icon: "📊" },
-    { id: "BI-005", name: "Analytics Data Warehouse Schema", category: "Business Intelligence", assetType: "Data Warehouse Schema", version: "1.2.0", file: "analytics-dwh-schema.sql", description: "Optimized schema for business intelligence and reporting", dependencies: "PostgreSQL, ETL processes, data validation", usage: "Business intelligence and analytics", owner: "Analytics Team", size: "—", date: "2025-09-14", icon: "📊" },
-    { id: "SALES-001", name: "Complete Sales Playbook", category: "Sales & Marketing", assetType: "Sales Documentation", version: "2.3.0", file: "sales-playbook-complete.pdf", description: "Comprehensive sales methodology, scripts, and objection handling", dependencies: "CRM system, sales training materials", usage: "Sales team training and performance", owner: "Sales Team", size: "—", date: "2025-09-14", icon: "📈" },
-    { id: "SALES-002", name: "Service Proposal Templates", category: "Sales & Marketing", assetType: "Document Template", version: "1.4.0", file: "proposal-templates.docx", description: "Professional proposal templates for all three service tiers", dependencies: "Microsoft Office, client discovery information", usage: "Sales proposal creation", owner: "Sales Team", size: "—", date: "2025-09-14", icon: "📈" },
-    { id: "SALES-003", name: "Client ROI Calculator", category: "Sales & Marketing", assetType: "Excel Tool", version: "2.0.0", file: "roi-calculator.xlsx", description: "Interactive ROI calculator for client value demonstration", dependencies: "Microsoft Excel, client operational data", usage: "Sales presentations and value demonstration", owner: "Sales Team", size: "—", date: "2025-09-14", icon: "📈" },
-    { id: "MARK-001", name: "Complete Email Marketing Suite", category: "Sales & Marketing", assetType: "Email Templates", version: "1.6.0", file: "email-sequences.zip", description: "15 email sequences for different stages of customer journey", dependencies: "Email marketing platform, CRM integration", usage: "Lead nurturing and client communication", owner: "Marketing Team", size: "—", date: "2025-09-14", icon: "📣" },
-    { id: "MARK-002", name: "Content Marketing Asset Library", category: "Sales & Marketing", assetType: "Content Collection", version: "2.1.0", file: "content-marketing-library.zip", description: "Blog posts, whitepapers, case studies, and social media content", dependencies: "Content management system, brand guidelines", usage: "Lead generation and thought leadership", owner: "Marketing Team", size: "—", date: "2025-09-14", icon: "📣" },
-    { id: "MARK-003", name: "LinkedIn Outreach Templates", category: "Sales & Marketing", assetType: "Social Media Templates", version: "1.3.0", file: "linkedin-outreach.docx", description: "Professional outreach templates for LinkedIn engagement", dependencies: "LinkedIn Sales Navigator, CRM integration", usage: "Prospecting and relationship building", owner: "Business Development Team", size: "—", date: "2025-09-14", icon: "📣" },
-    { id: "LEGAL-001", name: "Master Services Agreement Template", category: "Legal & Compliance", assetType: "Legal Contract", version: "2.0.0", file: "master-services-agreement.docx", description: "Comprehensive MSA covering all service offerings and legal protection", dependencies: "Legal review, state-specific modifications", usage: "Client contract execution", owner: "Legal Team", size: "—", date: "2025-09-14", icon: "⚖️" },
-    { id: "LEGAL-002", name: "Statement of Work Templates", category: "Legal & Compliance", assetType: "Legal Contract", version: "1.2.0", file: "sow-templates.zip", description: "Detailed SOW templates for each service tier", dependencies: "Master Services Agreement, project scope definition", usage: "Project-specific contract terms", owner: "Legal Team", size: "—", date: "2025-09-14", icon: "⚖️" },
-    { id: "LEGAL-003", name: "Privacy Policy and ToS", category: "Legal & Compliance", assetType: "Legal Documentation", version: "1.1.0", file: "privacy-terms.pdf", description: "GDPR-compliant privacy policy and comprehensive terms of service", dependencies: "Legal review, compliance requirements", usage: "Website and service legal compliance", owner: "Legal Team", size: "—", date: "2025-09-14", icon: "⚖️" },
-    { id: "COMP-001", name: "Data Security and Privacy Framework", category: "Legal & Compliance", assetType: "Compliance Documentation", version: "1.3.0", file: "data-security-framework.pdf", description: "Comprehensive data protection and security procedures", dependencies: "Technical infrastructure, training programs", usage: "Compliance audits and client assurance", owner: "Compliance Team", size: "—", date: "2025-09-14", icon: "🛡️" },
-    { id: "COMP-002", name: "Business Continuity and Disaster Recovery Plan", category: "Legal & Compliance", assetType: "Operational Documentation", version: "1.0.0", file: "business-continuity-plan.pdf", description: "Comprehensive BCP with disaster recovery procedures", dependencies: "Infrastructure redundancy, backup systems", usage: "Risk management and operational resilience", owner: "Operations Team", size: "—", date: "2025-09-14", icon: "🛡️" },
-    { id: "PM-001", name: "EAAAL-2025 Complete Jira Export", category: "Project Management", assetType: "Project Management Data", version: "3.0.0", file: "eaaal-jira-export.csv", description: "Complete project structure with 33 work items across 5 epics", dependencies: "Jira Software, proper CSV export procedures", usage: "Project tracking and management", owner: "Project Management Office", size: "—", date: "2025-09-14", icon: "📋" },
-    { id: "PM-002", name: "EAAAL-2025 Project Charter", category: "Project Management", assetType: "Project Documentation", version: "1.0.0", file: "project-charter.pdf", description: "Formal project authorization with scope, objectives, and success criteria", dependencies: "Stakeholder approval, resource allocation", usage: "Project governance and alignment", owner: "Project Manager", size: "—", date: "2025-09-14", icon: "📋" },
-    { id: "PM-003", name: "Risk Register and Management Plan", category: "Project Management", assetType: "Risk Management", version: "1.1.0", file: "risk-management-plan.xlsx", description: "Comprehensive risk identification, assessment, and mitigation strategies", dependencies: "Regular risk reviews, mitigation plan execution", usage: "Risk management and contingency planning", owner: "Project Manager", size: "—", date: "2025-09-14", icon: "📋" },
-    { id: "SOP-001", name: "EAAAL Project Delivery Methodology", category: "Project Management", assetType: "Process Documentation", version: "2.0.0", file: "project-delivery-methodology.pdf", description: "Standardized approach to project delivery across all service tiers", dependencies: "Team training, quality assurance processes", usage: "Consistent project delivery", owner: "Operations Team", size: "—", date: "2025-09-14", icon: "✅" },
-    { id: "SOP-002", name: "Quality Assurance Procedures", category: "Project Management", assetType: "Process Documentation", version: "1.2.0", file: "qa-procedures.pdf", description: "Comprehensive QA processes for all deliverables", dependencies: "Testing tools, validation procedures", usage: "Quality control and client satisfaction", owner: "Quality Assurance Team", size: "—", date: "2025-09-14", icon: "✅" },
-    { id: "TRAIN-001", name: "Technical Team Training Curriculum", category: "Training & Documentation", assetType: "Training Materials", version: "1.3.0", file: "technical-training-curriculum.zip", description: "Comprehensive training program for technical team members", dependencies: "Hands-on lab environment, certification paths", usage: "Team onboarding and skill development", owner: "Training Team", size: "—", date: "2025-09-14", icon: "🎓" },
-    { id: "TRAIN-002", name: "Sales Team Training Program", category: "Training & Documentation", assetType: "Training Materials", version: "1.1.0", file: "sales-training-program.pptx", description: "Complete sales training including methodology, tools, and processes", dependencies: "CRM system access, role-playing exercises", usage: "Sales team effectiveness and performance", owner: "Sales Team", size: "—", date: "2025-09-14", icon: "🎓" },
-    { id: "TRAIN-003", name: "Client Success Training Materials", category: "Training & Documentation", assetType: "Training Materials", version: "1.0.0", file: "client-success-training.pdf", description: "Training program for client success team members", dependencies: "Client management tools, case studies", usage: "Client relationship management excellence", owner: "Client Success Team", size: "—", date: "2025-09-14", icon: "🎓" },
-    { id: "DOC-001", name: "System Administration Guide", category: "Training & Documentation", assetType: "Technical Documentation", version: "2.1.0", file: "system-admin-guide.pdf", description: "Comprehensive guide for system administration and maintenance", dependencies: "Technical infrastructure access, administrative privileges", usage: "System administration and troubleshooting", owner: "Technical Team", size: "—", date: "2025-09-14", icon: "📖" },
-    { id: "DOC-002", name: "End User Manual and Best Practices", category: "Training & Documentation", assetType: "User Documentation", version: "1.2.0", file: "user-manual.pdf", description: "Complete user guide for all system components and processes", dependencies: "System access, training completion", usage: "User reference and self-service support", owner: "Documentation Team", size: "—", date: "2025-09-14", icon: "📖" },
-    { id: "BRAND-001", name: "EAAAL Brand Guidelines", category: "Brand & Visual", assetType: "Brand Documentation", version: "1.0.0", file: "brand-guidelines.pdf", description: "Comprehensive brand identity system with usage guidelines", dependencies: "Design tools, brand consistency monitoring", usage: "Marketing materials and communications", owner: "Brand Team", size: "—", date: "2025-09-14", icon: "🎨" },
-    { id: "BRAND-002", name: "Logo and Visual Identity Package", category: "Brand & Visual", assetType: "Visual Assets", version: "1.0.0", file: "logo-package.zip", description: "Complete logo package in multiple formats and variations", dependencies: "Adobe Creative Suite for editing", usage: "Marketing, presentations, and communications", owner: "Design Team", size: "—", date: "2025-09-14", icon: "🎨" },
-    { id: "BRAND-003", name: "Marketing Collateral Templates", category: "Brand & Visual", assetType: "Design Templates", version: "1.1.0", file: "marketing-templates.zip", description: "Professional templates for presentations, proposals, and marketing materials", dependencies: "Adobe Creative Suite, brand guidelines compliance", usage: "Marketing and sales materials creation", owner: "Design Team", size: "—", date: "2025-09-14", icon: "🎨" },
-    { id: "PRESENT-001", name: "Gamma Dynamic Presentation Suite", category: "Brand & Visual", assetType: "Presentation Templates", version: "2.0.0", file: "gamma-presentations.zip", description: "AI-powered presentation templates with live data integration", dependencies: "Gamma Pro account, data source connections", usage: "Client presentations and proposals", owner: "Sales Team", size: "—", date: "2025-09-14", icon: "📽️" },
-    { id: "DESIGN-001", name: "EAAAL Figma Design System", category: "Brand & Visual", assetType: "Design System", version: "1.0.0", file: "eaaal-design-system.fig", description: "Complete design system with components and style guide", dependencies: "Figma Professional account, design team access", usage: "UI/UX design and brand consistency", owner: "Design Team", size: "—", date: "2025-09-14", icon: "🖊️" },
-    { id: "CLIENT-001", name: "Comprehensive Client Discovery Questionnaire", category: "Client Templates", assetType: "Assessment Template", version: "1.2.0", file: "client-discovery-questionnaire.pdf", description: "Structured questionnaire for understanding client needs and current state", dependencies: "Sales process, client meeting schedule", usage: "Client needs assessment and proposal preparation", owner: "Sales Team", size: "—", date: "2025-09-14", icon: "📄" },
-    { id: "CLIENT-002", name: "Technical Infrastructure Assessment", category: "Client Templates", assetType: "Assessment Checklist", version: "1.1.0", file: "technical-assessment.xlsx", description: "Comprehensive technical assessment for client readiness", dependencies: "Technical expertise, client system access", usage: "Technical feasibility and implementation planning", owner: "Technical Team", size: "—", date: "2025-09-14", icon: "📄" },
-    { id: "CLIENT-003", name: "Client ROI Analysis Template", category: "Client Templates", assetType: "Financial Template", version: "1.0.0", file: "client-roi-analysis.xlsx", description: "Detailed ROI analysis template for client value demonstration", dependencies: "Client operational data, industry benchmarks", usage: "Value proposition and business case development", owner: "Sales Team", size: "—", date: "2025-09-14", icon: "📄" },
-    { id: "CLIENT-004", name: "Project Kickoff Meeting Template", category: "Client Templates", assetType: "Meeting Template", version: "1.0.0", file: "project-kickoff-template.pptx", description: "Structured template for project kickoff meetings", dependencies: "Project charter, stakeholder identification", usage: "Project initiation and alignment", owner: "Project Management Team", size: "—", date: "2025-09-14", icon: "📄" },
-    { id: "CLIENT-005", name: "Client Onboarding Checklist", category: "Client Templates", assetType: "Process Checklist", version: "1.1.0", file: "client-onboarding-checklist.pdf", description: "Complete checklist for client onboarding process", dependencies: "Contract execution, technical requirements", usage: "Consistent client onboarding experience", owner: "Operations Team", size: "—", date: "2025-09-14", icon: "📄" },
-  ],
-  projects: [
-    { id: "PRJ1", name: "Website Redesign", status: "In Progress", progress: 75, team: ["Alice", "Bob"] },
-    { id: "PRJ2", name: "Mobile App", status: "Planning", progress: 25, team: ["Charlie", "Diana"] },
-    { id: "PRJ3", name: "Content Strategy", status: "Review", progress: 90, team: ["Eve", "Frank"] },
-  ],
-  sales: [
-    { id: "SALE1", customer: "Acme Retail Co.", product: "Enterprise License", amount: 12400, when: "3 days ago" },
-    { id: "SALE2", customer: "Bright Path Media", product: "Automation Bundle", amount: 6800, when: "6 days ago" },
-    { id: "SALE3", customer: "Northwind Studios", product: "Design System License", amount: 3200, when: "1 week ago" },
-  ],
-  integrations: [
-    { id: "INT1", name: "Shopify", status: "Connected", last_sync: "2 minutes ago", icon: "🛍️" },
-    { id: "INT2", name: "Mailchimp", status: "Connected", last_sync: "1 hour ago", icon: "✉️" },
-    { id: "INT3", name: "Google Analytics", status: "Connected", last_sync: "30 minutes ago", icon: "📊" },
-    { id: "INT4", name: "Stripe", status: "Connected", last_sync: "5 minutes ago", icon: "💳" },
-    { id: "INT5", name: "AWS S3", status: "Connected", last_sync: "15 minutes ago", icon: "☁️" },
-  ],
-  workflows: [
-    { id: "WF1", name: "Asset Processing", desc: "Automatically resize and optimize uploaded images", trigger: "On upload", status: "Active", runs: 1247 },
-    { id: "WF2", name: "Project Notifications", desc: "Send alerts when project milestones are reached", trigger: "On milestone", status: "Active", runs: 89 },
-    { id: "WF3", name: "Revenue Tracking", desc: "Calculate ROI and performance metrics automatically", trigger: "On schedule", status: "Paused", runs: 456 },
-  ],
-  activity: [
-    { action: "New asset uploaded", user: "John Doe", time: "2 minutes ago" },
-    { action: "Project milestone completed", user: "Jane Smith", time: "15 minutes ago" },
-    { action: "Revenue target reached", user: "System", time: "1 hour ago" },
-  ],
-};
+const SEED = {"assets":[{"id":"GEN-001","name":"Website Mockup","category":"Brand & Visual","type":"brand-visual","assetType":"Design Mockup","version":"1.0.0","file":"website-mockup.fig","description":"Homepage visual mockup","dependencies":"Figma","usage":"Design review and handoff","owner":"Design Team","size":"2.3 MB","date":"2025-09-10"},{"id":"GEN-002","name":"User Guide Template","category":"Client Templates","type":"client-templates","assetType":"Document Template","version":"1.1.0","file":"user-guide-template.docx","description":"Reusable end-user guide template","dependencies":"Microsoft Word","usage":"Client documentation","owner":"Docs Team","size":"1.8 MB","date":"2025-09-05"},{"id":"GEN-003","name":"Video Tutorial","category":"Training & Documentation","type":"training-documentation","assetType":"Video","version":"1.0.0","file":"product-walkthrough.mp4","description":"Product walkthrough video","dependencies":"Video player","usage":"Onboarding and training","owner":"Training Team","size":"45.2 MB","date":"2025-09-09"},{"id":"GEN-004","name":"Design System","category":"Brand & Visual","type":"brand-visual","assetType":"Design System","version":"2.4.0","file":"design-system.fig","description":"Component and token library","dependencies":"Figma","usage":"UI/UX design and brand consistency","owner":"Design Team","size":"5.1 MB","date":"2025-09-11"},{"id":"GEN-005","name":"Analytics Dashboard","category":"Business Intelligence","type":"business-intelligence","assetType":"Dashboard","version":"1.3.0","file":"analytics-dashboard.pbix","description":"Operational analytics dashboard","dependencies":"Power BI","usage":"Internal reporting","owner":"Analytics Team","size":"12.4 MB","date":"2025-09-07"},{"id":"GEN-006","name":"Course Material","category":"Training & Documentation","type":"training-documentation","assetType":"Course","version":"1.0.0","file":"course-material.zip","description":"Training course content pack","dependencies":"None","usage":"Team onboarding","owner":"Training Team","size":"28.9 MB","date":"2025-09-04"},{"id":"TECH-001","name":"Azure Complete Infrastructure Deployment","category":"Technical Infrastructure","type":"technical-infrastructure","assetType":"Infrastructure Template","version":"3.2.1","file":"azure-infrastructure-complete.sh","description":"Complete Azure environment setup including VNet, NSGs, Key Vault, and Container Instances","dependencies":"Azure CLI, valid Azure subscription","usage":"Production infrastructure deployment","owner":"Technical Lead","size":"12.5 KB","date":"2025-09-14"},{"id":"TECH-002","name":"EAAAL Production Docker Stack","category":"Technical Infrastructure","type":"technical-infrastructure","assetType":"Container Configuration","version":"3.1.0","file":"docker-compose.yml","description":"Complete production container stack with N8N, PostgreSQL, Redis, Nginx, and monitoring","dependencies":"Docker Engine 20.10+, Docker Compose 2.0+","usage":"Application deployment and development","owner":"DevOps Team","size":"8.3 KB","date":"2025-09-14"},{"id":"TECH-003","name":"Enterprise Nginx Configuration","category":"Technical Infrastructure","type":"technical-infrastructure","assetType":"Web Server Configuration","version":"2.1.0","file":"nginx.conf","description":"Production-ready Nginx configuration with SSL, security headers, and performance optimization","dependencies":"Nginx 1.20+, SSL certificates","usage":"Reverse proxy and load balancing","owner":"Technical Lead","size":"4.7 KB","date":"2025-09-14"},{"id":"TECH-004","name":"Environment Variables Template","category":"Technical Infrastructure","type":"technical-infrastructure","assetType":"Configuration Template","version":"1.3.0","file":".env.template","description":"Complete environment configuration with security best practices","dependencies":"Docker Compose, Azure Key Vault","usage":"Environment setup and deployment","owner":"DevOps Team","size":"2.1 KB","date":"2025-09-14"},{"id":"TECH-005","name":"System Health Check Script","category":"Technical Infrastructure","type":"technical-infrastructure","assetType":"Monitoring Script","version":"2.0.1","file":"health-check.sh","description":"Comprehensive system health monitoring with Azure integration","dependencies":"Azure CLI, curl, bash 4.0+","usage":"Automated monitoring and alerting","owner":"Operations Team","size":"3.2 KB","date":"2025-09-14"},{"id":"TECH-006","name":"Prometheus Monitoring Config","category":"Technical Infrastructure","type":"technical-infrastructure","assetType":"Monitoring Configuration","version":"1.2.0","file":"prometheus.yml","description":"Application performance monitoring with custom metrics","dependencies":"Prometheus 2.40+","usage":"Performance monitoring and alerting","owner":"Technical Lead","size":"1.8 KB","date":"2025-09-14"},{"id":"TECH-007","name":"SSL Certificate Generation Scripts","category":"Technical Infrastructure","type":"technical-infrastructure","assetType":"Security Script","version":"1.1.0","file":"ssl-setup.sh","description":"Automated SSL certificate generation and renewal with Let's Encrypt","dependencies":"Certbot, DNS access","usage":"Certificate management and renewal","owner":"Security Team","size":"2.5 KB","date":"2025-09-14"},{"id":"TECH-008","name":"Automated Backup Scripts","category":"Technical Infrastructure","type":"technical-infrastructure","assetType":"Backup Script","version":"2.2.0","file":"backup-automation.sh","description":"Automated backup for databases, configurations, and critical data","dependencies":"Azure CLI, PostgreSQL client","usage":"Data protection and disaster recovery","owner":"Operations Team","size":"4.1 KB","date":"2025-09-14"},{"id":"AUTO-001","name":"Lead Capture and Initial Response","category":"Automation","type":"automation","assetType":"Make.com Workflow","version":"2.3.0","file":"lead-capture-workflow.json","description":"Automated lead capture from multiple sources with 90-second response guarantee","dependencies":"Make.com Pro account, Airtable base, email service","usage":"Client lead management","owner":"Automation Team","size":"450 operations/month average","date":"2025-09-14"},{"id":"AUTO-002","name":"Client Onboarding Sequence","category":"Automation","type":"automation","assetType":"Make.com Workflow","version":"1.4.0","file":"client-onboarding.json","description":"Complete client onboarding from contract signature to project kickoff","dependencies":"DocuSign, Stripe, project management system","usage":"New client processing","owner":"Operations Team","size":"25 operations/month average","date":"2025-09-14"},{"id":"AUTO-003","name":"Automated Follow-up Sequences","category":"Automation","type":"automation","assetType":"Make.com Workflow","version":"2.1.0","file":"follow-up-nurture.json","description":"Intelligent follow-up sequences based on lead behavior and engagement","dependencies":"Email marketing platform, CRM integration","usage":"Lead nurturing and conversion","owner":"Marketing Team","size":"1200 operations/month average","date":"2025-09-14"},{"id":"AUTO-004","name":"AI Lead Scoring Engine","category":"Automation","type":"automation","assetType":"N8N Workflow","version":"3.0.0","file":"ai-lead-scoring.json","description":"Machine learning-based lead scoring with Google AI Studio integration","dependencies":"Google AI Studio API, training data, PostgreSQL","usage":"Lead qualification and prioritization","owner":"AI/ML Team","size":"—","date":"2025-09-14"},{"id":"AUTO-005","name":"Third-Party API Orchestration","category":"Automation","type":"automation","assetType":"N8N Workflow","version":"2.2.1","file":"api-orchestration.json","description":"Complex API integrations with error handling and retry logic","dependencies":"Multiple third-party APIs, webhook endpoints","usage":"System integration and data synchronization","owner":"Technical Team","size":"—","date":"2025-09-14"},{"id":"AUTO-006","name":"Data Processing Pipeline","category":"Automation","type":"automation","assetType":"N8N Workflow","version":"1.3.0","file":"data-processing-pipeline.json","description":"ETL processes for business intelligence and reporting","dependencies":"PostgreSQL, Power BI, data validation rules","usage":"Business intelligence and analytics","owner":"Analytics Team","size":"10K records/day average","date":"2025-09-14"},{"id":"BI-001","name":"Executive Performance Dashboard","category":"Business Intelligence","type":"business-intelligence","assetType":"Power BI Report","version":"2.1.0","file":"executive-dashboard.pbix","description":"High-level KPIs and performance metrics for leadership team","dependencies":"Power BI Premium, live data connections, Airtable","usage":"Executive reporting and decision making","owner":"Analytics Team","size":"Real-time with 15-minute intervals","date":"2025-09-14"},{"id":"BI-002","name":"Client Success and Retention Analytics","category":"Business Intelligence","type":"business-intelligence","assetType":"Power BI Report","version":"1.5.0","file":"client-success-analytics.pbix","description":"Comprehensive client health scoring and success metrics","dependencies":"CRM data, project management data, survey responses","usage":"Client relationship management","owner":"Client Success Team","size":"—","date":"2025-09-14"},{"id":"BI-003","name":"Financial Performance Dashboard","category":"Business Intelligence","type":"business-intelligence","assetType":"Power BI Report","version":"2.0.0","file":"financial-dashboard.pbix","description":"Revenue, costs, profitability, and cash flow analysis","dependencies":"Accounting system integration, Stripe data","usage":"Financial planning and analysis","owner":"Finance Team","size":"—","date":"2025-09-14"},{"id":"BI-004","name":"EAAAL Master Data Model","category":"Business Intelligence","type":"business-intelligence","assetType":"Data Schema","version":"3.1.0","file":"master-data-model.sql","description":"Complete relational data model for all business entities","dependencies":"PostgreSQL 15+, referential integrity constraints","usage":"Database structure and relationships","owner":"Data Architecture Team","size":"—","date":"2025-09-14"},{"id":"BI-005","name":"Analytics Data Warehouse Schema","category":"Business Intelligence","type":"business-intelligence","assetType":"Data Warehouse Schema","version":"1.2.0","file":"analytics-dwh-schema.sql","description":"Optimized schema for business intelligence and reporting","dependencies":"PostgreSQL, ETL processes, data validation","usage":"Business intelligence and analytics","owner":"Analytics Team","size":"—","date":"2025-09-14"},{"id":"SALES-001","name":"Complete Sales Playbook","category":"Sales & Marketing","type":"sales-marketing","assetType":"Sales Documentation","version":"2.3.0","file":"sales-playbook-complete.pdf","description":"Comprehensive sales methodology, scripts, and objection handling","dependencies":"CRM system, sales training materials","usage":"Sales team training and performance","owner":"Sales Team","size":"—","date":"2025-09-14"},{"id":"SALES-002","name":"Service Proposal Templates","category":"Sales & Marketing","type":"sales-marketing","assetType":"Document Template","version":"1.4.0","file":"proposal-templates.docx","description":"Professional proposal templates for all three service tiers","dependencies":"Microsoft Office, client discovery information","usage":"Sales proposal creation","owner":"Sales Team","size":"—","date":"2025-09-14"},{"id":"SALES-003","name":"Client ROI Calculator","category":"Sales & Marketing","type":"sales-marketing","assetType":"Excel Tool","version":"2.0.0","file":"roi-calculator.xlsx","description":"Interactive ROI calculator for client value demonstration","dependencies":"Microsoft Excel, client operational data","usage":"Sales presentations and value demonstration","owner":"Sales Team","size":"—","date":"2025-09-14"},{"id":"MARK-001","name":"Complete Email Marketing Suite","category":"Sales & Marketing","type":"sales-marketing","assetType":"Email Templates","version":"1.6.0","file":"email-sequences.zip","description":"15 email sequences for different stages of customer journey","dependencies":"Email marketing platform, CRM integration","usage":"Lead nurturing and client communication","owner":"Marketing Team","size":"—","date":"2025-09-14"},{"id":"MARK-002","name":"Content Marketing Asset Library","category":"Sales & Marketing","type":"sales-marketing","assetType":"Content Collection","version":"2.1.0","file":"content-marketing-library.zip","description":"Blog posts, whitepapers, case studies, and social media content","dependencies":"Content management system, brand guidelines","usage":"Lead generation and thought leadership","owner":"Marketing Team","size":"—","date":"2025-09-14"},{"id":"MARK-003","name":"LinkedIn Outreach Templates","category":"Sales & Marketing","type":"sales-marketing","assetType":"Social Media Templates","version":"1.3.0","file":"linkedin-outreach.docx","description":"Professional outreach templates for LinkedIn engagement","dependencies":"LinkedIn Sales Navigator, CRM integration","usage":"Prospecting and relationship building","owner":"Business Development Team","size":"—","date":"2025-09-14"},{"id":"LEGAL-001","name":"Master Services Agreement Template","category":"Legal & Compliance","type":"legal-compliance","assetType":"Legal Contract","version":"2.0.0","file":"master-services-agreement.docx","description":"Comprehensive MSA covering all service offerings and legal protection","dependencies":"Legal review, state-specific modifications","usage":"Client contract execution","owner":"Legal Team","size":"—","date":"2025-09-14"},{"id":"LEGAL-002","name":"Statement of Work Templates","category":"Legal & Compliance","type":"legal-compliance","assetType":"Legal Contract","version":"1.2.0","file":"sow-templates.zip","description":"Detailed SOW templates for each service tier","dependencies":"Master Services Agreement, project scope definition","usage":"Project-specific contract terms","owner":"Legal Team","size":"—","date":"2025-09-14"},{"id":"LEGAL-003","name":"Privacy Policy and ToS","category":"Legal & Compliance","type":"legal-compliance","assetType":"Legal Documentation","version":"1.1.0","file":"privacy-terms.pdf","description":"GDPR-compliant privacy policy and comprehensive terms of service","dependencies":"Legal review, compliance requirements","usage":"Website and service legal compliance","owner":"Legal Team","size":"—","date":"2025-09-14"},{"id":"COMP-001","name":"Data Security and Privacy Framework","category":"Legal & Compliance","type":"legal-compliance","assetType":"Compliance Documentation","version":"1.3.0","file":"data-security-framework.pdf","description":"Comprehensive data protection and security procedures","dependencies":"Technical infrastructure, training programs","usage":"Compliance audits and client assurance","owner":"Compliance Team","size":"—","date":"2025-09-14"},{"id":"COMP-002","name":"Business Continuity and Disaster Recovery Plan","category":"Legal & Compliance","type":"legal-compliance","assetType":"Operational Documentation","version":"1.0.0","file":"business-continuity-plan.pdf","description":"Comprehensive BCP with disaster recovery procedures","dependencies":"Infrastructure redundancy, backup systems","usage":"Risk management and operational resilience","owner":"Operations Team","size":"—","date":"2025-09-14"},{"id":"PM-001","name":"EAAAL-2025 Complete Jira Board Export","category":"Project Management","type":"project-management","assetType":"Project Management Data","version":"3.0.0","file":"eaaal-jira-board-export.csv","description":"Complete project structure with 33 work items across 5 epics","dependencies":"Jira Software, proper CSV procedures","usage":"Project tracking and management","owner":"Project Management Office","size":"—","date":"2025-09-14"},{"id":"PM-002","name":"EAAAL-2025 Project Charter","category":"Project Management","type":"project-management","assetType":"Project Documentation","version":"1.0.0","file":"project-charter.pdf","description":"Formal project authorization with scope, objectives, and success criteria","dependencies":"Stakeholder approval, resource allocation","usage":"Project governance and alignment","owner":"Project Manager","size":"—","date":"2025-09-14"},{"id":"PM-003","name":"Risk Register and Management Plan","category":"Project Management","type":"project-management","assetType":"Risk Management","version":"1.1.0","file":"risk-management-plan.xlsx","description":"Comprehensive risk identification, assessment, and mitigation strategies","dependencies":"Regular risk reviews, mitigation plan execution","usage":"Risk management and contingency planning","owner":"Project Manager","size":"—","date":"2025-09-14"},{"id":"SOP-001","name":"EAAAL Project Delivery Methodology","category":"Project Management","type":"project-management","assetType":"Process Documentation","version":"2.0.0","file":"project-delivery-methodology.pdf","description":"Standardized approach to project delivery across all service tiers","dependencies":"Team training, quality assurance processes","usage":"Consistent project delivery","owner":"Operations Team","size":"—","date":"2025-09-14"},{"id":"SOP-002","name":"Quality Assurance Procedures","category":"Project Management","type":"project-management","assetType":"Process Documentation","version":"1.2.0","file":"qa-procedures.pdf","description":"Comprehensive QA processes for all deliverables","dependencies":"Testing tools, validation procedures","usage":"Quality control and client satisfaction","owner":"Quality Assurance Team","size":"—","date":"2025-09-14"},{"id":"TRAIN-001","name":"Technical Team Training Curriculum","category":"Training & Documentation","type":"training-documentation","assetType":"Training Materials","version":"1.3.0","file":"technical-training-curriculum.zip","description":"Comprehensive training program for technical team members","dependencies":"Hands-on lab environment, certification paths","usage":"Team onboarding and skill development","owner":"Training Team","size":"—","date":"2025-09-14"},{"id":"TRAIN-002","name":"Sales Team Training Program","category":"Training & Documentation","type":"training-documentation","assetType":"Training Materials","version":"1.1.0","file":"sales-training-program.pptx","description":"Complete sales training including methodology, tools, and processes","dependencies":"CRM system access, role-playing exercises","usage":"Sales team effectiveness and performance","owner":"Sales Team","size":"—","date":"2025-09-14"},{"id":"TRAIN-003","name":"Client Success Training Materials","category":"Training & Documentation","type":"training-documentation","assetType":"Training Materials","version":"1.0.0","file":"client-success-training.pdf","description":"Training program for client success team members","dependencies":"Client management tools, case studies","usage":"Client relationship management excellence","owner":"Client Success Team","size":"—","date":"2025-09-14"},{"id":"DOC-001","name":"System Administration Guide","category":"Training & Documentation","type":"training-documentation","assetType":"Technical Documentation","version":"2.1.0","file":"system-admin-guide.pdf","description":"Comprehensive guide for system administration and maintenance","dependencies":"Technical infrastructure access, administrative privileges","usage":"System administration and troubleshooting","owner":"Technical Team","size":"—","date":"2025-09-14"},{"id":"DOC-002","name":"End User Manual and Best Practices","category":"Training & Documentation","type":"training-documentation","assetType":"User Documentation","version":"1.2.0","file":"user-manual.pdf","description":"Complete user guide for all system components and processes","dependencies":"System access, training completion","usage":"User reference and self-service support","owner":"Documentation Team","size":"—","date":"2025-09-14"},{"id":"BRAND-001","name":"EAAAL Brand Guidelines","category":"Brand & Visual","type":"brand-visual","assetType":"Brand Documentation","version":"1.0.0","file":"brand-guidelines.pdf","description":"Comprehensive brand identity system with usage guidelines","dependencies":"Design tools, brand consistency monitoring","usage":"Marketing materials and communications","owner":"Brand Team","size":"—","date":"2025-09-14"},{"id":"BRAND-002","name":"Logo and Visual Identity Package","category":"Brand & Visual","type":"brand-visual","assetType":"Visual Assets","version":"1.0.0","file":"logo-package.zip","description":"Complete logo package in multiple formats and variations","dependencies":"Adobe Creative Suite for editing","usage":"Marketing, presentations, and communications","owner":"Design Team","size":"—","date":"2025-09-14"},{"id":"BRAND-003","name":"Marketing Collateral Templates","category":"Brand & Visual","type":"brand-visual","assetType":"Design Templates","version":"1.1.0","file":"marketing-templates.zip","description":"Professional templates for presentations, proposals, and marketing materials","dependencies":"Adobe Creative Suite, brand guidelines compliance","usage":"Marketing and sales materials creation","owner":"Design Team","size":"—","date":"2025-09-14"},{"id":"PRESENT-001","name":"Gamma Dynamic Presentation Suite","category":"Brand & Visual","type":"brand-visual","assetType":"Presentation Templates","version":"2.0.0","file":"gamma-presentations.zip","description":"AI-powered presentation templates with live data integration","dependencies":"Gamma Pro account, data source connections","usage":"Client presentations and proposals","owner":"Sales Team","size":"—","date":"2025-09-14"},{"id":"DESIGN-001","name":"EAAAL Figma Design System","category":"Brand & Visual","type":"brand-visual","assetType":"Design System","version":"1.0.0","file":"eaaal-design-system.fig","description":"Complete design system with components and style guide","dependencies":"Figma Professional account, design team access","usage":"UI/UX design and brand consistency","owner":"Design Team","size":"—","date":"2025-09-14"},{"id":"CLIENT-001","name":"Comprehensive Client Discovery Questionnaire","category":"Client Templates","type":"client-templates","assetType":"Assessment Template","version":"1.2.0","file":"client-discovery-questionnaire.pdf","description":"Structured questionnaire for understanding client needs and current state","dependencies":"Sales process, client meeting schedule","usage":"Client needs assessment and proposal preparation","owner":"Sales Team","size":"—","date":"2025-09-14"},{"id":"CLIENT-002","name":"Technical Infrastructure Assessment","category":"Client Templates","type":"client-templates","assetType":"Assessment Checklist","version":"1.1.0","file":"technical-assessment.xlsx","description":"Comprehensive technical assessment for client readiness","dependencies":"Technical expertise, client system access","usage":"Technical feasibility and implementation planning","owner":"Technical Team","size":"—","date":"2025-09-14"},{"id":"CLIENT-003","name":"Client ROI Analysis Template","category":"Client Templates","type":"client-templates","assetType":"Financial Template","version":"1.0.0","file":"client-roi-analysis.xlsx","description":"Detailed ROI analysis template for client value demonstration","dependencies":"Client operational data, industry benchmarks","usage":"Value proposition and business case development","owner":"Sales Team","size":"—","date":"2025-09-14"},{"id":"CLIENT-004","name":"Project Kickoff Meeting Template","category":"Client Templates","type":"client-templates","assetType":"Meeting Template","version":"1.0.0","file":"project-kickoff-template.pptx","description":"Structured template for project kickoff meetings","dependencies":"Project charter, stakeholder identification","usage":"Project initiation and alignment","owner":"Project Management Team","size":"—","date":"2025-09-14"},{"id":"CLIENT-005","name":"Client Onboarding Checklist","category":"Client Templates","type":"client-templates","assetType":"Process Checklist","version":"1.1.0","file":"client-onboarding-checklist.pdf","description":"Complete checklist for client onboarding process","dependencies":"Contract execution, technical requirements","usage":"Consistent client onboarding experience","owner":"Operations Team","size":"—","date":"2025-09-14"}],"categories":["Automation","Brand & Visual","Business Intelligence","Client Templates","Legal & Compliance","Project Management","Sales & Marketing","Technical Infrastructure","Training & Documentation"],"projects":[{"id":"PRJ1","name":"Website Redesign","status":"In Progress","progress":75,"team":["Alice","Bob"]},{"id":"PRJ2","name":"Mobile App","status":"Planning","progress":25,"team":["Charlie","Diana"]},{"id":"PRJ3","name":"Content Strategy","status":"Review","progress":90,"team":["Eve","Frank"]}],"integrations":[{"id":"INT1","name":"Shopify","status":"Connected","lastSync":"2 minutes ago"},{"id":"INT2","name":"Mailchimp","status":"Connected","lastSync":"1 hour ago"},{"id":"INT3","name":"Google Analytics","status":"Connected","lastSync":"30 minutes ago"},{"id":"INT4","name":"Stripe","status":"Connected","lastSync":"5 minutes ago"},{"id":"INT5","name":"AWS S3","status":"Connected","lastSync":"15 minutes ago"}],"workflows":[{"id":"WF1","name":"Asset Processing","desc":"Automatically resize and optimize uploaded images","trigger":"On upload","status":"Active","runs":1247},{"id":"WF2","name":"Project Notifications","desc":"Send alerts when project milestones are reached","trigger":"On milestone","status":"Active","runs":89},{"id":"WF3","name":"Revenue Tracking","desc":"Calculate ROI and performance metrics automatically","trigger":"On schedule","status":"Paused","runs":456}],"revenueData":[{"month":"Jan","revenue":65000,"target":60000},{"month":"Feb","revenue":72000,"target":65000},{"month":"Mar","revenue":78000,"target":70000},{"month":"Apr","revenue":85000,"target":75000},{"month":"May","revenue":89432,"target":80000}],"activity":[{"action":"New asset uploaded","user":"John Doe","time":"2 minutes ago"},{"action":"Project milestone completed","user":"Jane Smith","time":"15 minutes ago"},{"action":"Revenue target reached","user":"System","time":"1 hour ago"}],"sales":[],"settings":{"language":"en","emailNotifications":true,"pushNotifications":false,"autoSync":true,"analyticsEnabled":true},"performanceScore":94,"baseOrders":1247,"baseRevenue":89432,"conversionRate":3.2};
 
-function structuredCloneish(o) { return JSON.parse(JSON.stringify(o)); }
+function slugify(s) { return s.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""); }
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return structuredCloneish(SEED);
     const parsed = JSON.parse(raw);
-    if (!parsed.assets || !parsed.projects || !parsed.integrations || !parsed.workflows) return structuredCloneish(SEED);
+    if (!parsed.assets || !parsed.projects || !parsed.integrations || !parsed.workflows || !parsed.sales || !parsed.settings) return structuredCloneish(SEED);
     return parsed;
   } catch { return structuredCloneish(SEED); }
 }
+function structuredCloneish(o) { return JSON.parse(JSON.stringify(o)); }
 function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
 function resetState() { state = structuredCloneish(SEED); saveState(); render(); }
 
 let state = loadState();
-let nextIdCounter = { AST: 100, PRJ: 100, SALE: 100, INT: 100, WF: 100 };
+let nextIdCounter = { AST: 200, PRJ: 200, SALE: 100, INT: 100, WF: 100 };
 function nextId(prefix) { return prefix + (nextIdCounter[prefix]++); }
 
 function findAsset(id) { return state.assets.find(a => a.id === id); }
 function findProject(id) { return state.projects.find(p => p.id === id); }
-function findSale(id) { return state.sales.find(s => s.id === id); }
 function findIntegration(id) { return state.integrations.find(i => i.id === id); }
 function findWorkflow(id) { return state.workflows.find(w => w.id === id); }
+function findSale(id) { return state.sales.find(s => s.id === id); }
 function initials(name) { return name.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase(); }
-function money(n) { return "$" + Math.round(Number(n) || 0).toLocaleString("en-US"); }
-function assetCategories() { return [...new Set(state.assets.map(a => a.category))].sort(); }
+function fmtMoney(n) { return "$" + Math.round(n).toLocaleString("en-US"); }
+
+function logActivity(action, user) {
+  state.activity = state.activity || [];
+  state.activity.unshift({ action, user: user || "You", time: "just now" });
+  state.activity = state.activity.slice(0, 20);
+}
 
 const app = document.getElementById("app");
 const topNav = document.getElementById("top-nav");
@@ -381,7 +297,7 @@ function renderEditToolbar() {
     reader.onload = () => {
       try {
         const parsed = JSON.parse(reader.result);
-        if (parsed.assets && parsed.projects && parsed.integrations && parsed.workflows) { state = parsed; saveState(); render(); }
+        if (parsed.assets && parsed.projects && parsed.integrations && parsed.workflows && parsed.sales && parsed.settings) { state = parsed; saveState(); render(); }
         else alert("That file doesn't look like asset-hub data.");
       } catch { alert("Couldn't parse that file."); }
     };
@@ -394,7 +310,8 @@ function renderEditToolbar() {
   bar.append(exportBtn, importBtn, fileInput, resetBtn);
 }
 
-// ---------- shared helpers ----------
+function emptyMsg(text) { const d = document.createElement("div"); d.className = "empty"; d.textContent = text; return d; }
+function tag(text, cls) { return `<span class="tag ${cls || ""}">${text}</span>`; }
 function barRow(label, val, max, valText) {
   const row = document.createElement("div"); row.className = "bar-row";
   row.innerHTML = `<span class="bar-label"></span><span class="bar-track"><span class="bar-fill" style="width:${max ? Math.round((val / max) * 100) : 0}%"></span></span><span class="bar-val"></span>`;
@@ -402,9 +319,6 @@ function barRow(label, val, max, valText) {
   row.querySelector(".bar-val").textContent = valText;
   return row;
 }
-function emptyMsg(text) { const d = document.createElement("div"); d.className = "empty"; d.textContent = text; return d; }
-function tag(text, cls) { return `<span class="tag ${cls || ""}">${text}</span>`; }
-function statusTagClass(status) { return "status-" + String(status).toLowerCase().replace(/\s+/g, ""); }
 function pillGroup(label, values, stateSet, onChange) {
   const group = document.createElement("div"); group.className = "filter-group";
   group.innerHTML = `<span class="fg-label"></span>`;
@@ -432,16 +346,17 @@ function field(label, input) {
 // ---------- Dashboard ----------
 function renderDashboard() {
   app.innerHTML = "";
-  const totalAssets = state.assets.length;
+  const salesTotal = state.sales.reduce((a, s) => a + s.amount, 0);
+  const monthlyRevenue = SEED.baseRevenue + salesTotal;
   const activeProjects = state.projects.filter(p => p.status !== "Completed").length;
-  const revenue = state.sales.reduce((a, s) => a + s.amount, 0) + SEED.kpi.monthlyRevenueBaseline;
 
   const statGrid = document.createElement("div"); statGrid.className = "stat-grid";
   [
-    ["Total Assets", totalAssets.toLocaleString()],
+    ["Total Assets", state.assets.length],
     ["Active Projects", activeProjects],
-    ["Monthly Revenue", money(revenue)],
-    ["Performance Score", SEED.kpi.performanceScore + "%"],
+    ["Monthly Revenue", fmtMoney(monthlyRevenue)],
+    ["Performance Score", PERFORMANCE_SCORE + "%"],
+    ["Connected Integrations", state.integrations.filter(i => i.status === "Connected").length],
   ].forEach(([label, num]) => {
     const card = document.createElement("div"); card.className = "stat-card";
     card.innerHTML = `<div class="num"></div><div class="label"></div>`;
@@ -452,21 +367,30 @@ function renderDashboard() {
   app.appendChild(statGrid);
 
   const revSection = document.createElement("div"); revSection.className = "section";
-  revSection.innerHTML = "<h2>Revenue vs Target</h2>";
+  revSection.innerHTML = "<h2>Revenue Trend</h2>";
   app.appendChild(revSection);
-  const revMax = Math.max(...state.revenue.map(r => Math.max(r.revenue, r.target)), 1);
-  state.revenue.forEach(r => revSection.appendChild(barRow(r.month, r.revenue, revMax, money(r.revenue))));
+  const revMax = Math.max(...state.revenueData.map(r => r.revenue), 1);
+  state.revenueData.forEach(r => revSection.appendChild(barRow(r.month, r.revenue, revMax, fmtMoney(r.revenue))));
+
+  const assetSection = document.createElement("div"); assetSection.className = "section";
+  assetSection.innerHTML = "<h2>Assets by Category</h2>";
+  app.appendChild(assetSection);
+  const counts = CATEGORIES.map(c => ({ c, n: state.assets.filter(a => a.category === c).length })).sort((a, b) => b.n - a.n);
+  const catMax = Math.max(...counts.map(x => x.n), 1);
+  counts.forEach(x => assetSection.appendChild(barRow(x.c, x.n, catMax, `${x.n} assets`)));
 
   const actSection = document.createElement("div"); actSection.className = "section";
-  actSection.innerHTML = `<h2>Recent Activity <span class="count">(${state.activity.length})</span></h2>`;
+  actSection.innerHTML = `<h2>Recent Activity <span class="count">(${(state.activity || []).length})</span></h2>`;
   app.appendChild(actSection);
-  if (!state.activity.length) actSection.appendChild(emptyMsg("No recent activity yet."));
+  if (!(state.activity || []).length) actSection.appendChild(emptyMsg("No activity yet — add or edit something to see it logged here."));
   const ul = document.createElement("ul"); ul.className = "entities";
-  state.activity.forEach(a => {
+  (state.activity || []).slice(0, 8).forEach(a => {
     const li = document.createElement("li"); li.className = "entity";
-    li.innerHTML = `<div><div class="main"></div><div class="meta"></div></div>`;
-    li.querySelector(".main").textContent = a.action;
-    li.querySelector(".meta").textContent = `${a.user} · ${a.time}`;
+    const left = document.createElement("div");
+    left.innerHTML = `<div class="main"></div><div class="meta"></div>`;
+    left.querySelector(".main").textContent = a.action;
+    left.querySelector(".meta").textContent = `${a.user} · ${a.time}`;
+    li.appendChild(left);
     ul.appendChild(li);
   });
   actSection.appendChild(ul);
@@ -477,16 +401,16 @@ const assetFilterState = { category: new Set(), query: "" };
 function renderAssets() {
   app.innerHTML = "";
   const h2 = document.createElement("h2");
-  h2.innerHTML = `Assets <span class="count">(${state.assets.length})</span>`;
+  h2.innerHTML = `Asset Catalog <span class="count">(${state.assets.length})</span>`;
   app.appendChild(h2);
 
   const search = document.createElement("input");
-  search.type = "search"; search.placeholder = "Search assets…"; search.value = assetFilterState.query;
+  search.type = "search"; search.placeholder = "Search assets by name or description…"; search.value = assetFilterState.query;
   app.appendChild(search);
 
   const filterBar = document.createElement("div"); filterBar.className = "filter-bar";
   app.appendChild(filterBar);
-  filterBar.appendChild(pillGroup("Category", assetCategories(), assetFilterState.category, () => draw()));
+  filterBar.appendChild(pillGroup("Category", CATEGORIES, assetFilterState.category, () => draw()));
 
   const addBtn = document.createElement("button");
   addBtn.className = "btn primary"; addBtn.textContent = "+ New Asset";
@@ -503,7 +427,7 @@ function renderAssets() {
     assetFilterState.query = search.value;
     ul.innerHTML = "";
     const filtered = state.assets
-      .filter(a => !q || a.name.toLowerCase().includes(q) || a.assetType.toLowerCase().includes(q))
+      .filter(a => !q || a.name.toLowerCase().includes(q) || (a.description || "").toLowerCase().includes(q) || (a.owner || "").toLowerCase().includes(q))
       .filter(a => !assetFilterState.category.size || assetFilterState.category.has(a.category));
     empty.style.display = filtered.length ? "none" : "block";
     filtered.forEach(a => ul.appendChild(assetRow(a)));
@@ -515,19 +439,19 @@ function assetRow(a) {
   const li = document.createElement("li"); li.className = "entity";
   const left = document.createElement("div");
   left.innerHTML = `<div class="main"></div><div class="meta"></div>`;
-  left.querySelector(".main").textContent = `${a.icon || "📄"} ${a.name}`;
-  left.querySelector(".meta").textContent = `${a.category} · ${a.assetType} · ${a.size || "—"} · ${a.date}`;
+  left.querySelector(".main").textContent = a.name;
+  left.querySelector(".meta").textContent = `${a.category} · ${a.assetType || "—"} · ${a.size || "—"} · v${a.version || "1.0"}`;
   li.appendChild(left);
   const actions = document.createElement("div"); actions.className = "actions";
   const editBtn = document.createElement("button"); editBtn.className = "btn small"; editBtn.textContent = "Edit";
   editBtn.addEventListener("click", () => openAssetForm(a.id));
-  actions.append(editBtn);
+  actions.appendChild(editBtn);
   li.appendChild(actions);
   return li;
 }
 function openAssetForm(id) {
   const existing = id ? findAsset(id) : null;
-  const draft = existing ? { ...existing } : { name: "", category: "Client Templates", assetType: "", owner: "", size: "", description: "", file: "" };
+  const draft = existing ? { ...existing } : { name: "", category: CATEGORIES[0], assetType: "", version: "1.0.0", file: "", description: "", dependencies: "", usage: "", owner: "", size: "", date: new Date().toISOString().slice(0, 10) };
   app.innerHTML = "";
   const h2 = document.createElement("h2"); h2.textContent = existing ? "Edit Asset" : "New Asset";
   app.appendChild(h2);
@@ -535,29 +459,37 @@ function openAssetForm(id) {
   app.appendChild(panel);
 
   const nameInput = document.createElement("input"); nameInput.type = "text"; nameInput.value = draft.name;
-  const categoryInput = document.createElement("input"); categoryInput.type = "text"; categoryInput.value = draft.category;
-  const typeInput = document.createElement("input"); typeInput.type = "text"; typeInput.value = draft.assetType;
+  const categorySelect = document.createElement("select");
+  CATEGORIES.forEach(c => { const o = document.createElement("option"); o.value = c; o.textContent = c; if (c === draft.category) o.selected = true; categorySelect.appendChild(o); });
+  const assetTypeInput = document.createElement("input"); assetTypeInput.type = "text"; assetTypeInput.value = draft.assetType; assetTypeInput.placeholder = "e.g. Design Template";
+  const versionInput = document.createElement("input"); versionInput.type = "text"; versionInput.value = draft.version;
+  const fileInput = document.createElement("input"); fileInput.type = "text"; fileInput.value = draft.file; fileInput.placeholder = "filename.ext";
   const ownerInput = document.createElement("input"); ownerInput.type = "text"; ownerInput.value = draft.owner;
-  const sizeInput = document.createElement("input"); sizeInput.type = "text"; sizeInput.value = draft.size;
-  const descInput = document.createElement("textarea"); descInput.value = draft.description; descInput.rows = 3;
+  const sizeInput = document.createElement("input"); sizeInput.type = "text"; sizeInput.value = draft.size; sizeInput.placeholder = "e.g. 2.3 MB";
+  const dateInput = document.createElement("input"); dateInput.type = "date"; dateInput.value = /^\d{4}-\d{2}-\d{2}$/.test(draft.date) ? draft.date : "";
+  const descInput = document.createElement("textarea"); descInput.value = draft.description;
+  const depsInput = document.createElement("input"); depsInput.type = "text"; depsInput.value = draft.dependencies;
+  const usageInput = document.createElement("input"); usageInput.type = "text"; usageInput.value = draft.usage;
 
   const row1 = document.createElement("div"); row1.className = "edit-row";
-  row1.append(field("Name", nameInput), field("Category", categoryInput));
+  row1.append(field("Name", nameInput), field("Category", categorySelect));
   const row2 = document.createElement("div"); row2.className = "edit-row";
-  row2.append(field("Asset type", typeInput), field("Owner", ownerInput), field("Size", sizeInput));
-  panel.append(row1, row2, field("Description", descInput));
+  row2.append(field("Asset Type", assetTypeInput), field("Version", versionInput), field("File", fileInput));
+  const row3 = document.createElement("div"); row3.className = "edit-row";
+  row3.append(field("Owner", ownerInput), field("Size", sizeInput), field("Date", dateInput));
+  const row4 = document.createElement("div"); row4.className = "edit-row";
+  row4.append(field("Dependencies", depsInput), field("Usage", usageInput));
+  panel.append(row1, row2, row3, field("Description", descInput), row4);
 
   const actions = document.createElement("div"); actions.className = "edit-actions";
   const saveBtn = document.createElement("button"); saveBtn.className = "btn primary"; saveBtn.textContent = "Save";
   saveBtn.addEventListener("click", () => {
     const name = nameInput.value.trim() || "Untitled asset";
-    const category = categoryInput.value.trim() || "Uncategorized";
-    const assetType = typeInput.value.trim() || "File";
-    const owner = ownerInput.value.trim() || "Unassigned";
-    const size = sizeInput.value.trim() || "—";
-    const description = descInput.value.trim();
-    if (existing) Object.assign(existing, { name, category, assetType, owner, size, description });
-    else state.assets.unshift({ id: nextId("AST"), name, category, assetType, owner, size, description, version: "1.0.0", file: "", dependencies: "", usage: "", date: "just now", icon: "📄" });
+    const category = categorySelect.value;
+    const type = slugify(category);
+    const payload = { name, category, type, assetType: assetTypeInput.value.trim() || "File", version: versionInput.value.trim() || "1.0.0", file: fileInput.value.trim(), description: descInput.value.trim(), dependencies: depsInput.value.trim(), usage: usageInput.value.trim(), owner: ownerInput.value.trim() || "Unassigned", size: sizeInput.value.trim() || "—", date: dateInput.value || new Date().toISOString().slice(0, 10) };
+    if (existing) { Object.assign(existing, payload); logActivity(`Asset "${name}" updated`); }
+    else { state.assets.unshift({ id: nextId("AST"), ...payload }); logActivity(`New asset uploaded: "${name}"`); }
     saveState(); goRoute("assets");
   });
   const cancelBtn = document.createElement("button"); cancelBtn.className = "btn"; cancelBtn.textContent = "Cancel";
@@ -566,8 +498,9 @@ function openAssetForm(id) {
   if (existing) {
     const delBtn = document.createElement("button"); delBtn.className = "btn danger"; delBtn.textContent = "Delete";
     delBtn.addEventListener("click", () => {
-      if (!confirm("Delete this asset?")) return;
+      if (!confirm("Remove this asset from the catalog?")) return;
       state.assets = state.assets.filter(a => a.id !== existing.id);
+      logActivity(`Asset "${existing.name}" removed`);
       saveState(); goRoute("assets");
     });
     actions.appendChild(delBtn);
@@ -575,34 +508,44 @@ function openAssetForm(id) {
   panel.appendChild(actions);
 }
 
-// ---------- Projects ----------
+// ---------- Projects (Kanban) ----------
 function renderProjects() {
   app.innerHTML = "";
   const h2 = document.createElement("h2");
   h2.innerHTML = `Projects <span class="count">(${state.projects.length})</span>`;
   app.appendChild(h2);
-
   const addBtn = document.createElement("button");
   addBtn.className = "btn primary"; addBtn.textContent = "+ New Project";
   addBtn.addEventListener("click", () => openProjectForm(null));
   app.appendChild(addBtn);
 
+  if (!state.projects.length) app.appendChild(emptyMsg("No projects yet."));
+
   const board = document.createElement("div"); board.className = "kanban"; board.style.marginTop = "1rem";
   app.appendChild(board);
   PROJECT_STATUSES.forEach(status => {
-    const col = document.createElement("div"); col.className = "kanban-col";
-    const items = state.projects.filter(p => p.status === status);
+    const col = document.createElement("div"); col.className = "kanban-col"; col.dataset.status = status;
     col.innerHTML = `<h3></h3>`;
+    const items = state.projects.filter(p => p.status === status);
     col.querySelector("h3").textContent = `${status} (${items.length})`;
-    items.forEach(p => col.appendChild(projectCard(p)));
+    items.forEach(p => col.appendChild(kanbanCard(p)));
+    col.addEventListener("dragover", e => { e.preventDefault(); col.classList.add("dragover"); });
+    col.addEventListener("dragleave", () => col.classList.remove("dragover"));
+    col.addEventListener("drop", e => {
+      e.preventDefault(); col.classList.remove("dragover");
+      const id = e.dataTransfer.getData("text/plain");
+      const p = findProject(id);
+      if (p) { p.status = status; logActivity(`"${p.name}" moved to ${status}`); saveState(); renderProjects(); }
+    });
     board.appendChild(col);
   });
 }
-function projectCard(p) {
-  const card = document.createElement("div"); card.className = "kanban-card";
-  card.innerHTML = `<div class="title"></div><div class="progress-track"><div class="progress-fill" style="width:${p.progress}%"></div></div><div class="meta"></div>`;
+function kanbanCard(p) {
+  const card = document.createElement("div"); card.className = "kanban-card"; card.draggable = true;
+  card.innerHTML = `<div class="title"></div><div class="meta"></div><div class="prog-track"><div class="prog-fill" style="width:${p.progress}%"></div></div>`;
   card.querySelector(".title").textContent = p.name;
-  card.querySelector(".meta").textContent = `${p.progress}% · ${p.team.join(", ") || "Unassigned"}`;
+  card.querySelector(".meta").textContent = `${p.progress}% · ${(p.team || []).join(", ") || "Unassigned"}`;
+  card.addEventListener("dragstart", e => e.dataTransfer.setData("text/plain", p.id));
   card.addEventListener("click", () => openProjectForm(p.id));
   return card;
 }
@@ -619,11 +562,11 @@ function openProjectForm(id) {
   const statusSelect = document.createElement("select");
   PROJECT_STATUSES.forEach(s => { const o = document.createElement("option"); o.value = s; o.textContent = s; if (s === draft.status) o.selected = true; statusSelect.appendChild(o); });
   const progressInput = document.createElement("input"); progressInput.type = "number"; progressInput.min = "0"; progressInput.max = "100"; progressInput.value = draft.progress;
-  const teamInput = document.createElement("input"); teamInput.type = "text"; teamInput.value = draft.team.join(", ");
+  const teamInput = document.createElement("input"); teamInput.type = "text"; teamInput.value = (draft.team || []).join(", "); teamInput.placeholder = "Alice, Bob";
 
   const row1 = document.createElement("div"); row1.className = "edit-row";
   row1.append(field("Project name", nameInput), field("Stage", statusSelect), field("Progress %", progressInput));
-  panel.append(row1, field("Team members (comma separated)", teamInput));
+  panel.append(row1, field("Team members", teamInput));
 
   const actions = document.createElement("div"); actions.className = "edit-actions";
   const saveBtn = document.createElement("button"); saveBtn.className = "btn primary"; saveBtn.textContent = "Save";
@@ -632,8 +575,8 @@ function openProjectForm(id) {
     const status = statusSelect.value;
     const progress = Math.max(0, Math.min(100, parseInt(progressInput.value, 10) || 0));
     const team = teamInput.value.split(",").map(s => s.trim()).filter(Boolean);
-    if (existing) Object.assign(existing, { name, status, progress, team: team.length ? team : ["Unassigned"] });
-    else state.projects.push({ id: nextId("PRJ"), name, status, progress, team: team.length ? team : ["Unassigned"] });
+    if (existing) { Object.assign(existing, { name, status, progress, team: team.length ? team : ["You"] }); logActivity(`Project "${name}" updated`); }
+    else { state.projects.push({ id: nextId("PRJ"), name, status, progress, team: team.length ? team : ["You"] }); logActivity(`New project created: "${name}"`); }
     saveState(); goRoute("projects");
   });
   const cancelBtn = document.createElement("button"); cancelBtn.className = "btn"; cancelBtn.textContent = "Cancel";
@@ -644,6 +587,7 @@ function openProjectForm(id) {
     delBtn.addEventListener("click", () => {
       if (!confirm("Delete this project?")) return;
       state.projects = state.projects.filter(p => p.id !== existing.id);
+      logActivity(`Project "${existing.name}" deleted`);
       saveState(); goRoute("projects");
     });
     actions.appendChild(delBtn);
@@ -654,15 +598,12 @@ function openProjectForm(id) {
 // ---------- Sales ----------
 function renderSales() {
   app.innerHTML = "";
-  const totalRevenue = state.sales.reduce((a, s) => a + s.amount, 0);
-  const orders = state.sales.length;
-  const avg = orders ? totalRevenue / orders : 0;
-
+  const salesTotal = state.sales.reduce((a, s) => a + s.amount, 0);
   const statGrid = document.createElement("div"); statGrid.className = "stat-grid";
   [
-    ["Revenue Recorded", money(totalRevenue)],
-    ["Orders", orders],
-    ["Avg. Order Value", money(avg)],
+    ["Monthly Revenue", fmtMoney(SEED.baseRevenue + salesTotal)],
+    ["Total Orders", (SEED.baseOrders + state.sales.length).toLocaleString("en-US")],
+    ["Conversion Rate", SEED.conversionRate + "%"],
   ].forEach(([label, num]) => {
     const card = document.createElement("div"); card.className = "stat-card";
     card.innerHTML = `<div class="num"></div><div class="label"></div>`;
@@ -672,10 +613,16 @@ function renderSales() {
   });
   app.appendChild(statGrid);
 
-  const h2 = document.createElement("h2");
-  h2.innerHTML = `Sales <span class="count">(${state.sales.length})</span>`;
-  app.appendChild(h2);
+  const revSection = document.createElement("div"); revSection.className = "section";
+  revSection.innerHTML = "<h2>Sales Performance</h2>";
+  app.appendChild(revSection);
+  const revMax = Math.max(...state.revenueData.map(r => r.revenue), 1);
+  state.revenueData.forEach(r => revSection.appendChild(barRow(r.month, r.revenue, revMax, fmtMoney(r.revenue))));
 
+  const h2 = document.createElement("h2");
+  h2.innerHTML = `Recent Sales <span class="count">(${state.sales.length})</span>`;
+  h2.style.marginTop = "1.5rem";
+  app.appendChild(h2);
   const addBtn = document.createElement("button");
   addBtn.className = "btn primary"; addBtn.textContent = "+ New Sale";
   addBtn.addEventListener("click", () => openSaleForm(null));
@@ -684,46 +631,47 @@ function renderSales() {
   const ul = document.createElement("ul"); ul.className = "entities"; ul.style.marginTop = "1rem";
   app.appendChild(ul);
   if (!state.sales.length) app.appendChild(emptyMsg("No sales recorded yet — click “+ New Sale”."));
-  state.sales.forEach(s => {
-    const li = document.createElement("li"); li.className = "entity";
-    const left = document.createElement("div");
-    left.innerHTML = `<div class="main"></div><div class="meta"></div>`;
-    left.querySelector(".main").textContent = `${s.customer} — ${money(s.amount)}`;
-    left.querySelector(".meta").textContent = `${s.product} · ${s.when}`;
-    li.appendChild(left);
-    const actions = document.createElement("div"); actions.className = "actions";
-    const editBtn = document.createElement("button"); editBtn.className = "btn small"; editBtn.textContent = "Edit";
-    editBtn.addEventListener("click", () => openSaleForm(s.id));
-    actions.append(editBtn);
-    li.appendChild(actions);
-    ul.appendChild(li);
-  });
+  state.sales.forEach(s => ul.appendChild(saleRow(s)));
+}
+function saleRow(s) {
+  const li = document.createElement("li"); li.className = "entity";
+  const left = document.createElement("div");
+  left.innerHTML = `<div class="main"></div><div class="meta"></div>`;
+  left.querySelector(".main").textContent = s.customer;
+  left.querySelector(".meta").textContent = `${s.product} · ${fmtMoney(s.amount)} · ${s.when}`;
+  li.appendChild(left);
+  const actions = document.createElement("div"); actions.className = "actions";
+  const editBtn = document.createElement("button"); editBtn.className = "btn small"; editBtn.textContent = "Edit";
+  editBtn.addEventListener("click", () => openSaleForm(s.id));
+  actions.appendChild(editBtn);
+  li.appendChild(actions);
+  return li;
 }
 function openSaleForm(id) {
   const existing = id ? findSale(id) : null;
-  const draft = existing ? { ...existing } : { customer: "", product: "", amount: 0 };
+  const draft = existing ? { ...existing } : { customer: "", product: "", amount: 0, when: "just now" };
   app.innerHTML = "";
   const h2 = document.createElement("h2"); h2.textContent = existing ? "Edit Sale" : "New Sale";
   app.appendChild(h2);
   const panel = document.createElement("div"); panel.className = "edit-panel";
   app.appendChild(panel);
 
-  const customerInput = document.createElement("input"); customerInput.type = "text"; customerInput.value = draft.customer;
-  const productInput = document.createElement("input"); productInput.type = "text"; productInput.value = draft.product;
+  const customerInput = document.createElement("input"); customerInput.type = "text"; customerInput.value = draft.customer; customerInput.placeholder = "Acme Inc.";
+  const productInput = document.createElement("input"); productInput.type = "text"; productInput.value = draft.product; productInput.placeholder = "Enterprise License";
   const amountInput = document.createElement("input"); amountInput.type = "number"; amountInput.min = "0"; amountInput.step = "0.01"; amountInput.value = draft.amount;
 
-  const row = document.createElement("div"); row.className = "edit-row";
-  row.append(field("Customer", customerInput), field("Product", productInput), field("Amount (USD)", amountInput));
-  panel.appendChild(row);
+  const row1 = document.createElement("div"); row1.className = "edit-row";
+  row1.append(field("Customer", customerInput), field("Product", productInput), field("Amount (USD)", amountInput));
+  panel.append(row1);
 
   const actions = document.createElement("div"); actions.className = "edit-actions";
   const saveBtn = document.createElement("button"); saveBtn.className = "btn primary"; saveBtn.textContent = "Save";
   saveBtn.addEventListener("click", () => {
-    const customer = customerInput.value.trim() || "Unnamed customer";
-    const product = productInput.value.trim() || "Unnamed product";
+    const customer = customerInput.value.trim() || "Unknown customer";
+    const product = productInput.value.trim() || "Unspecified product";
     const amount = Math.max(0, parseFloat(amountInput.value) || 0);
-    if (existing) Object.assign(existing, { customer, product, amount });
-    else state.sales.unshift({ id: nextId("SALE"), customer, product, amount, when: "just now" });
+    if (existing) { Object.assign(existing, { customer, product, amount }); logActivity(`Sale to "${customer}" updated`); }
+    else { state.sales.unshift({ id: nextId("SALE"), customer, product, amount, when: "just now" }); logActivity(`Sale to "${customer}" recorded (${fmtMoney(amount)})`); }
     saveState(); goRoute("sales");
   });
   const cancelBtn = document.createElement("button"); cancelBtn.className = "btn"; cancelBtn.textContent = "Cancel";
@@ -732,8 +680,9 @@ function openSaleForm(id) {
   if (existing) {
     const delBtn = document.createElement("button"); delBtn.className = "btn danger"; delBtn.textContent = "Delete";
     delBtn.addEventListener("click", () => {
-      if (!confirm("Delete this sale?")) return;
+      if (!confirm("Delete this sale record?")) return;
       state.sales = state.sales.filter(s => s.id !== existing.id);
+      logActivity(`Sale to "${existing.customer}" deleted`);
       saveState(); goRoute("sales");
     });
     actions.appendChild(delBtn);
@@ -745,64 +694,81 @@ function openSaleForm(id) {
 function renderIntegrations() {
   app.innerHTML = "";
   const h2 = document.createElement("h2");
-  h2.innerHTML = `Integrations <span class="count">(${state.integrations.length})</span>`;
+  h2.innerHTML = `Platform Integrations <span class="count">(${state.integrations.length})</span>`;
   app.appendChild(h2);
-
   const addBtn = document.createElement("button");
   addBtn.className = "btn primary"; addBtn.textContent = "+ Add Integration";
-  addBtn.addEventListener("click", () => openIntegrationPicker());
-  app.appendChild(addBtn);
+  addBtn.addEventListener("click", () => openIntegrationForm(null));
+  const syncBtn = document.createElement("button");
+  syncBtn.className = "btn"; syncBtn.style.marginLeft = ".5rem"; syncBtn.textContent = "Sync All";
+  syncBtn.addEventListener("click", () => {
+    state.integrations.forEach(i => { i.lastSync = "just now"; });
+    logActivity("All integrations synced");
+    saveState(); renderIntegrations();
+  });
+  app.append(addBtn, syncBtn);
 
   const ul = document.createElement("ul"); ul.className = "entities"; ul.style.marginTop = "1rem";
   app.appendChild(ul);
-  if (!state.integrations.length) app.appendChild(emptyMsg("No integrations connected yet."));
-  state.integrations.forEach(i => {
-    const li = document.createElement("li"); li.className = "entity";
-    const left = document.createElement("div");
-    left.innerHTML = `<div class="main"></div><div class="meta"></div>`;
-    left.querySelector(".main").textContent = `${i.icon || "🔌"} ${i.name}`;
-    left.querySelector(".meta").innerHTML = `Last sync: ${i.last_sync}` + tag(i.status, statusTagClass(i.status));
-    li.appendChild(left);
-    const actions = document.createElement("div"); actions.className = "actions";
-    const syncBtn = document.createElement("button"); syncBtn.className = "btn small"; syncBtn.textContent = "Sync now";
-    syncBtn.addEventListener("click", () => { i.last_sync = "just now"; saveState(); renderIntegrations(); });
-    const discBtn = document.createElement("button"); discBtn.className = "btn small danger"; discBtn.textContent = "Disconnect";
-    discBtn.addEventListener("click", () => {
-      if (!confirm(`Disconnect ${i.name}?`)) return;
-      state.integrations = state.integrations.filter(x => x.id !== i.id);
-      saveState(); renderIntegrations();
-    });
-    actions.append(syncBtn, discBtn);
-    li.appendChild(actions);
-    ul.appendChild(li);
-  });
+  if (!state.integrations.length) app.appendChild(emptyMsg("No integrations connected."));
+  state.integrations.forEach(i => ul.appendChild(integrationRow(i)));
 }
-function openIntegrationPicker() {
+function integrationRow(i) {
+  const li = document.createElement("li"); li.className = "entity";
+  const left = document.createElement("div");
+  left.innerHTML = `<div class="main"></div><div class="meta"></div>`;
+  left.querySelector(".main").textContent = i.name;
+  left.querySelector(".meta").textContent = `Last sync: ${i.lastSync || "—"}`;
+  left.insertAdjacentHTML("beforeend", tag(i.status, i.status === "Connected" ? "stat-ok" : "stat-bad"));
+  li.appendChild(left);
+  const actions = document.createElement("div"); actions.className = "actions";
+  const syncOneBtn = document.createElement("button"); syncOneBtn.className = "btn small"; syncOneBtn.textContent = "Sync";
+  syncOneBtn.addEventListener("click", () => { i.lastSync = "just now"; saveState(); renderIntegrations(); });
+  const editBtn = document.createElement("button"); editBtn.className = "btn small"; editBtn.textContent = "Edit";
+  editBtn.addEventListener("click", () => openIntegrationForm(i.id));
+  actions.append(syncOneBtn, editBtn);
+  li.appendChild(actions);
+  return li;
+}
+function openIntegrationForm(id) {
+  const existing = id ? findIntegration(id) : null;
+  const draft = existing ? { ...existing } : { name: "", status: "Connected", lastSync: "just now" };
   app.innerHTML = "";
-  const h2 = document.createElement("h2"); h2.textContent = "Add Integration";
+  const h2 = document.createElement("h2"); h2.textContent = existing ? "Edit Integration" : "Add Integration";
   app.appendChild(h2);
   const panel = document.createElement("div"); panel.className = "edit-panel";
   app.appendChild(panel);
-  const note = document.createElement("p"); note.style.color = "var(--text-dim)"; note.style.fontSize = ".85rem";
-  note.textContent = "Choose a platform to connect to Asset Management System.";
-  panel.appendChild(note);
-  const grid = document.createElement("div"); grid.className = "pick-grid";
-  panel.appendChild(grid);
-  const have = new Set(state.integrations.map(i => i.name));
-  INTEGRATION_CATALOG.forEach(c => {
-    const btn = document.createElement("button"); btn.type = "button"; btn.className = "btn";
-    btn.textContent = c.icon + " " + c.name + (have.has(c.name) ? " ✓" : "");
-    if (have.has(c.name)) btn.disabled = true;
-    btn.addEventListener("click", () => {
-      state.integrations.push({ id: nextId("INT"), name: c.name, status: "Connected", last_sync: "just now", icon: c.icon });
-      saveState(); goRoute("integrations");
-    });
-    grid.appendChild(btn);
-  });
+
+  const nameInput = document.createElement("input"); nameInput.type = "text"; nameInput.value = draft.name; nameInput.placeholder = "e.g. Slack";
+  const statusSelect = document.createElement("select");
+  ["Connected", "Disconnected"].forEach(s => { const o = document.createElement("option"); o.value = s; o.textContent = s; if (s === draft.status) o.selected = true; statusSelect.appendChild(o); });
+
+  const row1 = document.createElement("div"); row1.className = "edit-row";
+  row1.append(field("Platform name", nameInput), field("Status", statusSelect));
+  panel.append(row1);
+
   const actions = document.createElement("div"); actions.className = "edit-actions";
+  const saveBtn = document.createElement("button"); saveBtn.className = "btn primary"; saveBtn.textContent = "Save";
+  saveBtn.addEventListener("click", () => {
+    const name = nameInput.value.trim() || "Unnamed Platform";
+    const status = statusSelect.value;
+    if (existing) { Object.assign(existing, { name, status }); logActivity(`Integration "${name}" updated`); }
+    else { state.integrations.push({ id: nextId("INT"), name, status, lastSync: "just now" }); logActivity(`"${name}" connected`); }
+    saveState(); goRoute("integrations");
+  });
   const cancelBtn = document.createElement("button"); cancelBtn.className = "btn"; cancelBtn.textContent = "Cancel";
   cancelBtn.addEventListener("click", () => goRoute("integrations"));
-  actions.appendChild(cancelBtn);
+  actions.append(saveBtn, cancelBtn);
+  if (existing) {
+    const delBtn = document.createElement("button"); delBtn.className = "btn danger"; delBtn.textContent = "Disconnect";
+    delBtn.addEventListener("click", () => {
+      if (!confirm("Disconnect this integration?")) return;
+      state.integrations = state.integrations.filter(i => i.id !== existing.id);
+      logActivity(`"${existing.name}" disconnected`);
+      saveState(); goRoute("integrations");
+    });
+    actions.appendChild(delBtn);
+  }
   panel.appendChild(actions);
 }
 
@@ -810,9 +776,8 @@ function openIntegrationPicker() {
 function renderAutomation() {
   app.innerHTML = "";
   const h2 = document.createElement("h2");
-  h2.innerHTML = `Automation Workflows <span class="count">(${state.workflows.length})</span>`;
+  h2.innerHTML = `Workflow Automation <span class="count">(${state.workflows.length})</span>`;
   app.appendChild(h2);
-
   const addBtn = document.createElement("button");
   addBtn.className = "btn primary"; addBtn.textContent = "+ New Workflow";
   addBtn.addEventListener("click", () => openWorkflowForm(null));
@@ -821,44 +786,50 @@ function renderAutomation() {
   const ul = document.createElement("ul"); ul.className = "entities"; ul.style.marginTop = "1rem";
   app.appendChild(ul);
   if (!state.workflows.length) app.appendChild(emptyMsg("No workflows yet."));
-  state.workflows.forEach(w => {
-    const li = document.createElement("li"); li.className = "entity";
-    const left = document.createElement("div");
-    left.innerHTML = `<div class="main"></div><div class="meta"></div>`;
-    left.querySelector(".main").textContent = w.name;
-    left.querySelector(".meta").innerHTML = `${w.desc} · ${w.trigger} · ${w.runs.toLocaleString()} runs` + tag(w.status, statusTagClass(w.status));
-    li.appendChild(left);
-    const actions = document.createElement("div"); actions.className = "actions";
-    const toggleBtn = document.createElement("button"); toggleBtn.className = "btn small";
-    toggleBtn.textContent = w.status === "Active" ? "Pause" : "Activate";
-    toggleBtn.addEventListener("click", () => { w.status = w.status === "Active" ? "Paused" : "Active"; saveState(); renderAutomation(); });
-    const editBtn = document.createElement("button"); editBtn.className = "btn small"; editBtn.textContent = "Edit";
-    editBtn.addEventListener("click", () => openWorkflowForm(w.id));
-    actions.append(toggleBtn, editBtn);
-    li.appendChild(actions);
-    ul.appendChild(li);
+  state.workflows.forEach(w => ul.appendChild(workflowRow(w)));
+}
+function workflowRow(w) {
+  const li = document.createElement("li"); li.className = "entity";
+  const left = document.createElement("div");
+  left.innerHTML = `<div class="main"></div><div class="meta"></div>`;
+  left.querySelector(".main").textContent = w.name;
+  left.querySelector(".meta").textContent = `${w.desc || "—"} · ${w.trigger} · ${(w.runs || 0).toLocaleString("en-US")} runs`;
+  left.insertAdjacentHTML("beforeend", tag(w.status, w.status === "Active" ? "stat-ok" : "stat-warn"));
+  li.appendChild(left);
+  const actions = document.createElement("div"); actions.className = "actions";
+  const toggleBtn = document.createElement("button"); toggleBtn.className = "btn small"; toggleBtn.textContent = w.status === "Active" ? "Pause" : "Activate";
+  toggleBtn.addEventListener("click", () => {
+    w.status = w.status === "Active" ? "Paused" : "Active";
+    logActivity(`"${w.name}" ${w.status === "Active" ? "activated" : "paused"}`);
+    saveState(); renderAutomation();
   });
+  const editBtn = document.createElement("button"); editBtn.className = "btn small"; editBtn.textContent = "Edit";
+  editBtn.addEventListener("click", () => openWorkflowForm(w.id));
+  actions.append(toggleBtn, editBtn);
+  li.appendChild(actions);
+  return li;
 }
 function openWorkflowForm(id) {
   const existing = id ? findWorkflow(id) : null;
-  const draft = existing ? { ...existing } : { name: "", desc: "", trigger: "On upload", status: "Active", runs: 0 };
+  const draft = existing ? { ...existing } : { name: "", desc: "", trigger: WORKFLOW_TRIGGERS[0], status: "Active", runs: 0 };
   app.innerHTML = "";
   const h2 = document.createElement("h2"); h2.textContent = existing ? "Edit Workflow" : "New Workflow";
   app.appendChild(h2);
   const panel = document.createElement("div"); panel.className = "edit-panel";
   app.appendChild(panel);
 
-  const nameInput = document.createElement("input"); nameInput.type = "text"; nameInput.value = draft.name;
-  const descInput = document.createElement("input"); descInput.type = "text"; descInput.value = draft.desc;
+  const nameInput = document.createElement("input"); nameInput.type = "text"; nameInput.value = draft.name; nameInput.placeholder = "e.g. Auto-tag new assets";
+  const descInput = document.createElement("input"); descInput.type = "text"; descInput.value = draft.desc; descInput.placeholder = "Short description";
   const triggerSelect = document.createElement("select");
   WORKFLOW_TRIGGERS.forEach(t => { const o = document.createElement("option"); o.value = t; o.textContent = t; if (t === draft.trigger) o.selected = true; triggerSelect.appendChild(o); });
   const statusSelect = document.createElement("select");
   WORKFLOW_STATUSES.forEach(s => { const o = document.createElement("option"); o.value = s; o.textContent = s; if (s === draft.status) o.selected = true; statusSelect.appendChild(o); });
+  const runsInput = document.createElement("input"); runsInput.type = "number"; runsInput.min = "0"; runsInput.value = draft.runs;
 
   const row1 = document.createElement("div"); row1.className = "edit-row";
   row1.append(field("Workflow name", nameInput), field("What it does", descInput));
   const row2 = document.createElement("div"); row2.className = "edit-row";
-  row2.append(field("Trigger", triggerSelect), field("Status", statusSelect));
+  row2.append(field("Trigger", triggerSelect), field("Status", statusSelect), field("Runs", runsInput));
   panel.append(row1, row2);
 
   const actions = document.createElement("div"); actions.className = "edit-actions";
@@ -867,8 +838,9 @@ function openWorkflowForm(id) {
     const name = nameInput.value.trim() || "New Workflow";
     const desc = descInput.value.trim() || "Custom automation workflow";
     const trigger = triggerSelect.value, status = statusSelect.value;
-    if (existing) Object.assign(existing, { name, desc, trigger, status });
-    else state.workflows.push({ id: nextId("WF"), name, desc, trigger, status, runs: 0 });
+    const runs = Math.max(0, parseInt(runsInput.value, 10) || 0);
+    if (existing) { Object.assign(existing, { name, desc, trigger, status, runs }); logActivity(`Workflow "${name}" updated`); }
+    else { state.workflows.push({ id: nextId("WF"), name, desc, trigger, status, runs }); logActivity(`Workflow "${name}" created`); }
     saveState(); goRoute("automation");
   });
   const cancelBtn = document.createElement("button"); cancelBtn.className = "btn"; cancelBtn.textContent = "Cancel";
@@ -879,6 +851,7 @@ function openWorkflowForm(id) {
     delBtn.addEventListener("click", () => {
       if (!confirm("Delete this workflow?")) return;
       state.workflows = state.workflows.filter(w => w.id !== existing.id);
+      logActivity(`Workflow "${existing.name}" deleted`);
       saveState(); goRoute("automation");
     });
     actions.appendChild(delBtn);
@@ -889,41 +862,38 @@ function openWorkflowForm(id) {
 // ---------- Analytics ----------
 function renderAnalytics() {
   app.innerHTML = "";
-  const h2 = document.createElement("h2"); h2.textContent = "Analytics";
+  const h2 = document.createElement("h2"); h2.textContent = "Performance Analytics";
   app.appendChild(h2);
 
   const revSection = document.createElement("div"); revSection.className = "section";
-  revSection.innerHTML = "<h2>Revenue vs Target</h2>";
+  revSection.innerHTML = "<h2>Revenue vs Target Attainment</h2>";
   app.appendChild(revSection);
-  const revMax = Math.max(...state.revenue.map(r => Math.max(r.revenue, r.target)), 1);
-  state.revenue.forEach(r => revSection.appendChild(barRow(r.month, r.revenue, revMax, money(r.revenue) + " / target " + money(r.target))));
+  state.revenueData.forEach(r => {
+    const pct = Math.min(999, Math.round((r.revenue / r.target) * 100));
+    const row = barRow(r.month, Math.min(pct, 150), 150, `${pct}% of target`);
+    if (pct < 100) row.querySelector(".bar-fill").classList.add("over");
+    revSection.appendChild(row);
+  });
 
-  const valSection = document.createElement("div"); valSection.className = "section";
-  valSection.innerHTML = "<h2>Asset Value by Type</h2>";
-  app.appendChild(valSection);
-  const valMax = Math.max(...state.assetTypeValues.map(a => a.value), 1);
-  state.assetTypeValues.forEach(a => valSection.appendChild(barRow(a.type, a.value, valMax, money(a.value))));
+  const catSection = document.createElement("div"); catSection.className = "section";
+  catSection.innerHTML = "<h2>Assets by Category</h2>";
+  app.appendChild(catSection);
+  const counts = CATEGORIES.map(c => ({ c, n: state.assets.filter(a => a.category === c).length })).sort((a, b) => b.n - a.n);
+  const catMax = Math.max(...counts.map(x => x.n), 1);
+  counts.forEach(x => catSection.appendChild(barRow(x.c, x.n, catMax, `${x.n} assets`)));
 
   const projSection = document.createElement("div"); projSection.className = "section";
   projSection.innerHTML = "<h2>Project Progress</h2>";
   app.appendChild(projSection);
   if (!state.projects.length) projSection.appendChild(emptyMsg("No projects yet."));
-  state.projects.forEach(p => projSection.appendChild(barRow(p.name, p.progress, 100, p.progress + "%")));
+  state.projects.forEach(p => projSection.appendChild(barRow(p.name, p.progress, 100, `${p.progress}%`)));
 
-  const salesSection = document.createElement("div"); salesSection.className = "section";
-  salesSection.innerHTML = "<h2>Sales by Customer</h2>";
-  app.appendChild(salesSection);
-  if (!state.sales.length) salesSection.appendChild(emptyMsg("No sales recorded yet."));
-  const salesMax = Math.max(...state.sales.map(s => s.amount), 1);
-  state.sales.forEach(s => salesSection.appendChild(barRow(s.customer, s.amount, salesMax, money(s.amount))));
-
-  const catSection = document.createElement("div"); catSection.className = "section";
-  catSection.innerHTML = "<h2>Assets by Category</h2>";
-  app.appendChild(catSection);
-  const cats = assetCategories();
-  const catCounts = cats.map(c => ({ c, n: state.assets.filter(a => a.category === c).length }));
-  const catMax = Math.max(...catCounts.map(x => x.n), 1);
-  catCounts.forEach(x => catSection.appendChild(barRow(x.c, x.n, catMax, x.n + " assets")));
+  const wfSection = document.createElement("div"); wfSection.className = "section";
+  wfSection.innerHTML = "<h2>Workflow Activity (total runs)</h2>";
+  app.appendChild(wfSection);
+  if (!state.workflows.length) wfSection.appendChild(emptyMsg("No workflows yet."));
+  const runMax = Math.max(...state.workflows.map(w => w.runs || 0), 1);
+  state.workflows.forEach(w => wfSection.appendChild(barRow(w.name, w.runs || 0, runMax, `${(w.runs || 0).toLocaleString("en-US")} runs`)));
 }
 
 // ---------- Settings ----------
@@ -934,20 +904,37 @@ function renderSettings() {
 
   const panel = document.createElement("div"); panel.className = "edit-panel";
   app.appendChild(panel);
-  const summary = document.createElement("p"); summary.style.fontSize = ".88rem"; summary.style.color = "var(--text-dim)";
-  summary.textContent = `${state.assets.length} assets · ${state.projects.length} projects · ${state.sales.length} sales · ${state.integrations.length} integrations · ${state.workflows.length} workflows.`;
-  panel.appendChild(summary);
+
+  const langSelect = document.createElement("select");
+  [["en", "English"], ["es", "Spanish"], ["fr", "French"]].forEach(([val, label]) => {
+    const o = document.createElement("option"); o.value = val; o.textContent = label; if (val === state.settings.language) o.selected = true; langSelect.appendChild(o);
+  });
+  langSelect.addEventListener("change", () => { state.settings.language = langSelect.value; saveState(); });
+  panel.appendChild(field("Language", langSelect));
+
+  const togglesWrap = document.createElement("div");
+  [
+    ["emailNotifications", "Email Notifications"],
+    ["pushNotifications", "Push Notifications"],
+    ["autoSync", "Auto-sync Data"],
+    ["analyticsEnabled", "Enable Analytics"],
+  ].forEach(([key, label]) => {
+    const row = document.createElement("div"); row.className = "toggle-row";
+    const span = document.createElement("span"); span.textContent = label;
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!state.settings[key];
+    cb.addEventListener("change", () => { state.settings[key] = cb.checked; saveState(); });
+    row.append(span, cb);
+    togglesWrap.appendChild(row);
+  });
+  panel.appendChild(togglesWrap);
 
   const sec = document.createElement("div"); sec.className = "section";
-  sec.innerHTML = "<h2>Appearance</h2><p style='color:var(--text-dim);font-size:.88rem;'>This app follows your system's light/dark mode automatically — there is no manual theme toggle.</p>";
+  sec.innerHTML = "<h2>Data</h2><p style='color:var(--text-dim);font-size:.88rem;'>Use the Export / Import / Reset controls above the nav bar to back up your edits, load a saved file, or start over from the original demo data.</p>";
   app.appendChild(sec);
-
-  const sec2 = document.createElement("div"); sec2.className = "section";
-  sec2.innerHTML = "<h2>Data</h2><p style='color:var(--text-dim);font-size:.88rem;'>Use the Export / Import / Reset controls above the nav bar to back up your edits, load a saved file, or start over from the original demo data.</p>";
-  app.appendChild(sec2);
 }
 
 render();
+
 </script>
 </body>
 </html>
