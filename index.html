@@ -41,6 +41,7 @@
   .edit-toolbar { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; font-size: .8rem; color: var(--text-dim); margin-bottom: 1rem; }
 
   .tag { display: inline-block; background: var(--bg); border: 1px solid var(--border); border-radius: 999px; padding: .1rem .55rem; font-size: .74rem; color: var(--text-dim); margin-left: .35rem; }
+  .tag.linked { background: var(--accent-dim); color: var(--accent); border-color: transparent; }
   .tag.stat-ok { background: var(--ok-dim); color: var(--ok); border-color: transparent; }
   .tag.stat-warn { background: var(--warn-dim); color: var(--warn); border-color: transparent; }
   .tag.stat-bad { background: var(--bad-dim); color: var(--bad); border-color: transparent; }
@@ -261,13 +262,16 @@ function slugify(s) { return s.toLowerCase().replace(/&/g, "and").replace(/[^a-z
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return structuredCloneish(SEED);
+    if (!raw) { const seeded = structuredCloneish(SEED); persistSeed(seeded); return seeded; }
     const parsed = JSON.parse(raw);
-    if (!parsed.assets || !parsed.projects || !parsed.integrations || !parsed.workflows || !parsed.sales || !parsed.settings) return structuredCloneish(SEED);
+    if (!parsed.assets || !parsed.projects || !parsed.integrations || !parsed.workflows || !parsed.sales || !parsed.settings) { const seeded = structuredCloneish(SEED); persistSeed(seeded); return seeded; }
     return parsed;
-  } catch { return structuredCloneish(SEED); }
+  } catch { const seeded = structuredCloneish(SEED); persistSeed(seeded); return seeded; }
 }
 function structuredCloneish(o) { return JSON.parse(JSON.stringify(o)); }
+// Write the seed to localStorage on first visit (not just after the first edit) so sibling
+// apps under kareembullard.github.io can read this app's data as soon as it's been opened once.
+function persistSeed(seeded) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded)); } catch (e) {} }
 function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
 function resetState() { state = structuredCloneish(SEED); saveState(); render(); }
 
@@ -472,19 +476,46 @@ function renderAssets() {
   search.addEventListener("input", draw);
   draw();
 }
+// --- Cross-app link: product-income-calculator-web publishes a read-only pricing snapshot
+// to its own localStorage key on every load/edit; since both apps share the
+// kareembullard.github.io origin, this app can read it directly to show real product pricing
+// on any asset that's been linked to a catalog product. ---
+function readProductCatalog() {
+  try {
+    const raw = localStorage.getItem("product-income-calculator-web:catalog-snapshot");
+    if (!raw) return null;
+    const list = JSON.parse(raw);
+    return Array.isArray(list) ? list : null;
+  } catch { return null; }
+}
+function findCatalogProduct(catalog, productId) {
+  return catalog ? catalog.find(p => p.id === productId) : null;
+}
+
 function assetRow(a) {
   const li = document.createElement("li"); li.className = "entity";
   li.addEventListener("click", () => openAssetForm(a.id));
   const left = document.createElement("div");
   left.innerHTML = `<div class="main"></div><div class="meta"></div>`;
   left.querySelector(".main").textContent = a.name;
-  left.querySelector(".meta").textContent = `${a.category} · ${a.assetType || "—"} · ${a.size || "—"} · v${a.version || "1.0"}`;
+  let meta = `${a.category} · ${a.assetType || "—"} · ${a.size || "—"} · v${a.version || "1.0"}`;
+  if (a.linkedProduct) {
+    const catalog = readProductCatalog();
+    const product = findCatalogProduct(catalog, a.linkedProduct);
+    if (product) {
+      left.querySelector(".main").insertAdjacentHTML("beforeend", '<span class="tag linked">🔗 ' + fmtMoney(product.estYrIncome) + '/yr</span>');
+      meta += ` · built for "${product.name}"`;
+    } else {
+      meta += " · linked to a product (open Product / Income Calculator once to sync)";
+    }
+  }
+  left.querySelector(".meta").textContent = meta;
   li.appendChild(left);
   return li;
 }
 function openAssetForm(id) {
   const existing = id ? findAsset(id) : null;
-  const draft = existing ? { ...existing } : { name: "", category: CATEGORIES[0], assetType: "", version: "1.0.0", file: "", description: "", dependencies: "", usage: "", owner: "", size: "", date: new Date().toISOString().slice(0, 10) };
+  const draft = existing ? { ...existing } : { name: "", category: CATEGORIES[0], assetType: "", version: "1.0.0", file: "", description: "", dependencies: "", usage: "", owner: "", size: "", date: new Date().toISOString().slice(0, 10), linkedProduct: "" };
   app.innerHTML = "";
   const h2 = document.createElement("h2"); h2.textContent = existing ? "Edit Asset" : "New Asset";
   app.appendChild(h2);
@@ -504,6 +535,20 @@ function openAssetForm(id) {
   const depsInput = document.createElement("input"); depsInput.type = "text"; depsInput.value = draft.dependencies;
   const usageInput = document.createElement("input"); usageInput.type = "text"; usageInput.value = draft.usage;
 
+  const productCatalog = readProductCatalog();
+  const productSelect = document.createElement("select");
+  const noneOpt = document.createElement("option"); noneOpt.value = ""; noneOpt.textContent = productCatalog ? "(none)" : "(open Product / Income Calculator once to link)";
+  productSelect.appendChild(noneOpt);
+  (productCatalog || []).forEach(p => {
+    const o = document.createElement("option"); o.value = p.id; o.textContent = p.name + " — " + fmtMoney(p.estYrIncome) + "/yr";
+    if (p.id === draft.linkedProduct) o.selected = true;
+    productSelect.appendChild(o);
+  });
+  if (draft.linkedProduct && productCatalog && !productCatalog.some(p => p.id === draft.linkedProduct)) {
+    const staleOpt = document.createElement("option"); staleOpt.value = draft.linkedProduct; staleOpt.textContent = "(linked product no longer in catalog)"; staleOpt.selected = true;
+    productSelect.appendChild(staleOpt);
+  }
+
   const row1 = document.createElement("div"); row1.className = "edit-row";
   row1.append(field("Name", nameInput), field("Category", categorySelect));
   const row2 = document.createElement("div"); row2.className = "edit-row";
@@ -512,7 +557,7 @@ function openAssetForm(id) {
   row3.append(field("Owner", ownerInput), field("Size", sizeInput), field("Date", dateInput));
   const row4 = document.createElement("div"); row4.className = "edit-row";
   row4.append(field("Dependencies", depsInput), field("Usage", usageInput));
-  panel.append(row1, row2, row3, field("Description", descInput), row4);
+  panel.append(row1, row2, row3, field("Description", descInput), row4, field("Linked Product (real catalog, optional)", productSelect));
 
   const actions = document.createElement("div"); actions.className = "edit-actions";
   const saveBtn = document.createElement("button"); saveBtn.className = "btn primary"; saveBtn.textContent = "Save";
@@ -520,7 +565,7 @@ function openAssetForm(id) {
     const name = nameInput.value.trim() || "Untitled asset";
     const category = categorySelect.value;
     const type = slugify(category);
-    const payload = { name, category, type, assetType: assetTypeInput.value.trim() || "File", version: versionInput.value.trim() || "1.0.0", file: fileInput.value.trim(), description: descInput.value.trim(), dependencies: depsInput.value.trim(), usage: usageInput.value.trim(), owner: ownerInput.value.trim() || "Unassigned", size: sizeInput.value.trim() || "—", date: dateInput.value || new Date().toISOString().slice(0, 10) };
+    const payload = { name, category, type, assetType: assetTypeInput.value.trim() || "File", version: versionInput.value.trim() || "1.0.0", file: fileInput.value.trim(), description: descInput.value.trim(), dependencies: depsInput.value.trim(), usage: usageInput.value.trim(), owner: ownerInput.value.trim() || "Unassigned", size: sizeInput.value.trim() || "—", date: dateInput.value || new Date().toISOString().slice(0, 10), linkedProduct: productSelect.value || "" };
     if (existing) { Object.assign(existing, payload); logActivity(`Asset "${name}" updated`); }
     else { state.assets.unshift({ id: nextId("AST"), ...payload }); logActivity(`New asset uploaded: "${name}"`); }
     saveState(); goRoute("assets");
