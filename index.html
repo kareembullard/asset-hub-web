@@ -57,7 +57,10 @@
   .pill.active { background: var(--accent-dim); color: var(--accent); border-color: transparent; font-weight: 600; }
 
   ul.entities { list-style: none; margin: 0; padding: 0; }
-  li.entity { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: .65rem .9rem; margin-bottom: .5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .4rem; }
+  li.entity { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: .65rem .9rem; margin-bottom: .5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .4rem; cursor: pointer; }
+  li.entity:hover { border-color: var(--accent); }
+  li.entity.static { cursor: default; }
+  li.entity.static:hover { border-color: var(--border); }
   li.entity .main { font-weight: 600; font-size: .92rem; }
   li.entity .meta { font-size: .78rem; color: var(--text-dim); }
   li.entity .actions { display: flex; gap: .4rem; flex-shrink: 0; }
@@ -419,7 +422,7 @@ function renderDashboard() {
   if (!(state.activity || []).length) actSection.appendChild(emptyMsg("No activity yet — add or edit something to see it logged here."));
   const ul = document.createElement("ul"); ul.className = "entities";
   (state.activity || []).slice(0, 8).forEach(a => {
-    const li = document.createElement("li"); li.className = "entity";
+    const li = document.createElement("li"); li.className = "entity static";
     const left = document.createElement("div");
     left.innerHTML = `<div class="main"></div><div class="meta"></div>`;
     left.querySelector(".main").textContent = a.action;
@@ -471,16 +474,12 @@ function renderAssets() {
 }
 function assetRow(a) {
   const li = document.createElement("li"); li.className = "entity";
+  li.addEventListener("click", () => openAssetForm(a.id));
   const left = document.createElement("div");
   left.innerHTML = `<div class="main"></div><div class="meta"></div>`;
   left.querySelector(".main").textContent = a.name;
   left.querySelector(".meta").textContent = `${a.category} · ${a.assetType || "—"} · ${a.size || "—"} · v${a.version || "1.0"}`;
   li.appendChild(left);
-  const actions = document.createElement("div"); actions.className = "actions";
-  const editBtn = document.createElement("button"); editBtn.className = "btn small"; editBtn.textContent = "Edit";
-  editBtn.addEventListener("click", () => openAssetForm(a.id));
-  actions.appendChild(editBtn);
-  li.appendChild(actions);
   return li;
 }
 function openAssetForm(id) {
@@ -669,16 +668,12 @@ function renderSales() {
 }
 function saleRow(s) {
   const li = document.createElement("li"); li.className = "entity";
+  li.addEventListener("click", () => openSaleForm(s.id));
   const left = document.createElement("div");
   left.innerHTML = `<div class="main"></div><div class="meta"></div>`;
   left.querySelector(".main").textContent = s.customer;
   left.querySelector(".meta").textContent = `${s.product} · ${fmtMoney(s.amount)} · ${s.when}`;
   li.appendChild(left);
-  const actions = document.createElement("div"); actions.className = "actions";
-  const editBtn = document.createElement("button"); editBtn.className = "btn small"; editBtn.textContent = "Edit";
-  editBtn.addEventListener("click", () => openSaleForm(s.id));
-  actions.appendChild(editBtn);
-  li.appendChild(actions);
   return li;
 }
 function openSaleForm(id) {
@@ -749,6 +744,7 @@ function renderIntegrations() {
 }
 function integrationRow(i) {
   const li = document.createElement("li"); li.className = "entity";
+  li.addEventListener("click", () => openIntegrationForm(i.id));
   const left = document.createElement("div");
   left.innerHTML = `<div class="main"></div><div class="meta"></div>`;
   left.querySelector(".main").textContent = i.name;
@@ -757,10 +753,8 @@ function integrationRow(i) {
   li.appendChild(left);
   const actions = document.createElement("div"); actions.className = "actions";
   const syncOneBtn = document.createElement("button"); syncOneBtn.className = "btn small"; syncOneBtn.textContent = "Sync";
-  syncOneBtn.addEventListener("click", () => { i.lastSync = "just now"; saveState(); renderIntegrations(); });
-  const editBtn = document.createElement("button"); editBtn.className = "btn small"; editBtn.textContent = "Edit";
-  editBtn.addEventListener("click", () => openIntegrationForm(i.id));
-  actions.append(syncOneBtn, editBtn);
+  syncOneBtn.addEventListener("click", (e) => { e.stopPropagation(); i.lastSync = "just now"; saveState(); renderIntegrations(); });
+  actions.append(syncOneBtn);
   li.appendChild(actions);
   return li;
 }
@@ -824,6 +818,7 @@ function renderAutomation() {
 }
 function workflowRow(w) {
   const li = document.createElement("li"); li.className = "entity";
+  li.addEventListener("click", () => openWorkflowForm(w.id));
   const left = document.createElement("div");
   left.innerHTML = `<div class="main"></div><div class="meta"></div>`;
   left.querySelector(".main").textContent = w.name;
@@ -832,14 +827,13 @@ function workflowRow(w) {
   li.appendChild(left);
   const actions = document.createElement("div"); actions.className = "actions";
   const toggleBtn = document.createElement("button"); toggleBtn.className = "btn small"; toggleBtn.textContent = w.status === "Active" ? "Pause" : "Activate";
-  toggleBtn.addEventListener("click", () => {
+  toggleBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
     w.status = w.status === "Active" ? "Paused" : "Active";
     logActivity(`"${w.name}" ${w.status === "Active" ? "activated" : "paused"}`);
     saveState(); renderAutomation();
   });
-  const editBtn = document.createElement("button"); editBtn.className = "btn small"; editBtn.textContent = "Edit";
-  editBtn.addEventListener("click", () => openWorkflowForm(w.id));
-  actions.append(toggleBtn, editBtn);
+  actions.append(toggleBtn);
   li.appendChild(actions);
   return li;
 }
